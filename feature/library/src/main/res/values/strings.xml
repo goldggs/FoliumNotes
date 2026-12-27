@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_title">Library</string>
+    <string name="library_empty_message">Your library is empty. Create a folder or import a PDF to start.</string>
+    <string name="action_new_folder">New folder</string>
+    <string name="action_import_pdf">Import PDF</string>
+    <string name="not_available_yet">This action is not available in this build.</string>
+</resources>
