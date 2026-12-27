@@ -22,7 +22,7 @@ you to confirm each install.
 
 ## Build from source (developers)
 
-Requirements: JDK 21, Android SDK with platform 37.0 and build-tools 37.0.0, Node 22 for the relay tests.
+Requirements: JDK 21, Android SDK with platform 37.1 and build-tools 37.0.0, Node 22 for the relay tests.
 
 ```
 ./gradlew ktlintCheck detekt test lintDebug    # static checks and unit tests

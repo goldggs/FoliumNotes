@@ -44,10 +44,20 @@ Entries are added as work proceeds. Newest entries go at the bottom of their sec
 | D25 | Relay accepts Content-Length and body size up to 32 KB exactly | Spec 9.4. |
 | D26 | Version code scheme: major * 10000 + minor * 100 + patch | Gives 10000 for v1.0.0 and always increases. Spec 14 requires an increasing code derived from the tag. |
 
-## Gaps found during the build (not yet resolved)
+## Build pipeline (resolved during CI setup)
+
+| # | Decision | Reason |
+|---|---|---|
+| D27 | Gradle wrapper jar and gradlew script are the official files from the Gradle v9.9.4 tag | The gradle/actions wrapper validator rejects any other jar. The local sandbox could not run `gradle wrapper` within its memory limit, so the files were taken from the tag directly. |
+| D28 | Relay typecheck covers `src/` only; tests run under Node 22's built-in test runner | Node test typings conflict with the Workers typings in one project. The tests still run in CI with `--experimental-strip-types`. |
+| D29 | Lint check GradleDependency is disabled | It reports any dependency that is not the newest release, which would block every build on version age. Dependabot opens update pull requests weekly instead (spec 11). Other lint checks stay errors. |
+| D30 | Compile SDK is 37.1 (`release(37) { minorApiLevel = 1 }`) | The Compose BOM 2026.12.00 AAR metadata requires compile SDK 37.1 or later. |
+| D31 | Compose compiler plugin and `buildFeatures.compose` are enabled per module, not for every Android module | The Compose compiler fails on modules that have no Compose runtime (for example core:common). |
+| D32 | APK checks allow `androidx.profileinstaller.ProfileInstallReceiver` and the app-scoped DYNAMIC_RECEIVER permission | Both are added by AndroidX libraries. Neither runs background work. Any service, or any other receiver, fails the build. |
+
+## Still open
 
 | # | Gap | Plan |
 |---|---|---|
-| D27 | No Android SDK-backed CI run has been verified yet at the time of this commit. | See the final report. |
-| D29 | Lint check GradleDependency is disabled | It reports any dependency that is not the newest release, which would block every build on version age. Dependabot opens update pull requests weekly instead (spec 11). Other lint checks stay errors. |
-| D28 | OWASP Dependency-Check, SBOM generation, and Macrobenchmark are not yet configured. | Tracked in ROADMAP.md under "Build gates still to add". |
+| D33 | OWASP Dependency-Check, SBOM generation, and Macrobenchmark are not configured. | Tracked in ROADMAP.md under "Build gates still to add". |
+| D34 | No v1.0.0 tag. The app is a shell, so a release would publish an app that does not do what the spec describes. | Owner decision. See the final report. |
