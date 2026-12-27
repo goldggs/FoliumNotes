@@ -49,4 +49,5 @@ Entries are added as work proceeds. Newest entries go at the bottom of their sec
 | # | Gap | Plan |
 |---|---|---|
 | D27 | No Android SDK-backed CI run has been verified yet at the time of this commit. | See the final report. |
+| D29 | Lint check GradleDependency is disabled | It reports any dependency that is not the newest release, which would block every build on version age. Dependabot opens update pull requests weekly instead (spec 11). Other lint checks stay errors. |
 | D28 | OWASP Dependency-Check, SBOM generation, and Macrobenchmark are not yet configured. | Tracked in ROADMAP.md under "Build gates still to add". |

@@ -62,6 +62,8 @@ android {
         abortOnError = true
         warningsAsErrors = true
         checkDependencies = true
+        // Version age is handled by Dependabot pull requests, not by blocking builds (see docs/DECISIONS.md D29).
+        disable += "GradleDependency"
     }
     packaging {
         resources {
