@@ -10,5 +10,5 @@ dependencies {
     implementation("com.google.dagger:hilt-android-gradle-plugin:2.61")
     implementation("com.google.devtools.ksp:com.google.devtools.ksp.gradle.plugin:2.3.16")
     implementation("io.gitlab.arturbosch.detekt:detekt-gradle-plugin:1.23.8")
-    implementation("org.jlleitschuh.gradle.ktlint:org.jlleitschuh.gradle.ktlint.gradle.plugin:12.1.2")
+    implementation("org.jlleitschuh.gradle.ktlint:org.jlleitschuh.gradle.ktlint.gradle.plugin:15.0.1")
 }
