@@ -4,12 +4,12 @@ Last updated by the build run on branch `phase/01-library`.
 
 ## Current state
 
-- Phase 1 (library) is complete. Gate met in CI on commit `e5b7db1`.
-- Pull request: #20 (base `main`). Marked ready and merged once the docs commit on this branch passed CI.
-- CI run `52179794081` on `e5b7db1`: all three jobs passed (after one re-run of the emulator job, see below).
-  - Build, lint, unit tests: success (ktlint, detekt, Android Lint, unit tests, including the 5,000-note scale test, the rebuild-safety test, and the Turbine ViewModel tests).
-  - Instrumented tests (emulator): success (library Compose tests, index instrumented tests, end-to-end open-note test).
-  - Signing pipeline dry run (throwaway key): success.
+- Phase 1 (library): done and merged into `main` as `798692b` (PR #20). CI was green on `ef3057b` before the merge.
+- Phase 2 (editor): in progress. First slice on `phase/02-editor`, pull request #21 (draft). It is not merged because Phase 2 is not complete.
+  - CI run `52185285439` on `aabadfa`: all three jobs passed (static checks and unit tests, emulator tests, signing dry run).
+  - Done in this slice: `core:ink` (stroke model, ink format v1 codec, undo history, eraser hit test, with tests), and the editor canvas with pen, eraser, undo, and redo. Each stroke and each eraser gesture is one undo step (D58).
+  - Not done: ink is in memory only (D57). Saving to `notes/<id>/ink/<n>.bin`, the page model and page files, `pageCount` in the index (D49), zoom and pan (D59), lasso, ruler, and more pens.
+- Phases 3 to 10: not started.
 
 ## Phase 1 (library): done
 
@@ -30,7 +30,7 @@ Last updated by the build run on branch `phase/01-library`.
 
 ## Phases 2 to 10
 
-Phase 2 (editor) starts on `phase/02-editor` after the merge. The order follows the continuation brief.
+Phase 2 continues on `phase/02-editor` (PR #21). Next: save ink to the note's page files, then the page model, then zoom and pan, then lasso and ruler. The order follows the continuation brief, which is not in this repository.
 
 Phase 7b (suggestions) is in scope: a separate Worker in `suggestions-relay/`, with a token limited to Discussions, posting to the "Ideas" category. It is built and tested without owner-supplied IDs, and placeholders stay visible.
 
