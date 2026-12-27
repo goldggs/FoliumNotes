@@ -19,12 +19,17 @@
 
 2. Base64 encode it: `base64 -w 0 foliumnotes-release.jks > keystore.b64`
 3. In GitHub, open Settings, then Secrets and variables, then Actions, and add:
-   - `RELEASE_KEYSTORE_BASE64`: contents of `keystore.b64`
-   - `RELEASE_KEYSTORE_PASSWORD`
-   - `RELEASE_KEY_ALIAS`: `foliumnotes`
-   - `RELEASE_KEY_PASSWORD`
+   - `KEYSTORE_BASE64`: contents of `keystore.b64`
+   - `KEYSTORE_PASSWORD`
+   - `KEY_ALIAS`: `foliumnotes`
+   - `KEY_PASSWORD`
 4. Delete `keystore.b64` and keep the `.jks` file offline.
 5. Record the signing certificate SHA-256 in `docs/RELEASING.md` (the app compares against it, spec 11).
+
+## Signing dry run
+
+Every pull request and push runs `signing-dry-run` in `ci.yml`. It creates a throwaway key inside the job, signs a
+release build with it, verifies the signature, and deletes the key. It never publishes and never uses the release secrets.
 
 ## Cutting a release
 
