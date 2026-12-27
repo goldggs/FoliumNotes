@@ -1,7 +1,7 @@
 # File formats
 
-Status: specification only. The reader and writer are not implemented yet, so the byte tables below
-are the contract for that work, not code that exists today.
+Status: the ink format version 1 reader and writer are implemented in `core:ink` (`InkCodec`) and tested
+against the byte table below. The library layout, the page files, and the backup format are not implemented yet.
 
 ## Library layout (app-private storage, spec 7.1)
 
@@ -35,7 +35,7 @@ Each stroke:
 
 | Size | Field |
 |---|---|
-| 2 | Pen type ID (uint16). Unknown IDs load as ballpoint and keep their data. |
+| 2 | Pen type ID (uint16). Unknown IDs load as ballpoint and keep their data. Known IDs: 1 = ballpoint. |
 | 4 | Color ARGB (uint32) |
 | 4 | Width (float32) |
 | 4 | Point count (uint32) |

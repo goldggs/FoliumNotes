@@ -6,8 +6,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Redo
+import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
@@ -26,7 +31,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.goldggs.foliumnotes.core.model.NodeId
 
-/** Opens one note. Phase 1 shows the note's title only; the drawing canvas is added in Phase 2. */
+/** Opens one note: the page canvas with pen, eraser, undo, and redo. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 public fun EditorScreen(
@@ -37,7 +42,8 @@ public fun EditorScreen(
     val state by viewModel.ui.collectAsStateWithLifecycle()
     LaunchedEffect(noteId) { viewModel.load(NodeId(noteId)) }
     BackHandler(onBack = onBack)
-    val title = (state as? EditorUiState.Ready)?.title ?: stringResource(R.string.editor_title_default)
+    val ready = state as? EditorUiState.Ready
+    val title = ready?.title ?: stringResource(R.string.editor_title_default)
 
     Scaffold(
         topBar = {
@@ -48,26 +54,77 @@ public fun EditorScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back))
                     }
                 },
+                actions = {
+                    if (ready != null) ToolActions(ready, viewModel)
+                },
             )
         },
     ) { padding ->
-        Box(
-            modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            when (state) {
-                EditorUiState.Loading -> CircularProgressIndicator()
-                is EditorUiState.Ready ->
-                    Text(
-                        text = stringResource(R.string.canvas_unavailable),
-                        textAlign = TextAlign.Center,
-                    )
-                is EditorUiState.Failed ->
+        when (state) {
+            EditorUiState.Loading ->
+                Box(
+                    modifier = Modifier.fillMaxSize().padding(padding),
+                    contentAlignment = Alignment.Center,
+                ) { CircularProgressIndicator() }
+            is EditorUiState.Ready ->
+                InkCanvas(
+                    strokes = ready?.strokes.orEmpty(),
+                    tool = ready?.tool ?: InkTool.PEN,
+                    onStroke = viewModel::addStroke,
+                    onEraseAt = viewModel::eraseAt,
+                    onEraseEnd = viewModel::endErase,
+                    modifier = Modifier.fillMaxSize().padding(padding),
+                )
+            is EditorUiState.Failed ->
+                Box(
+                    modifier = Modifier.fillMaxSize().padding(padding).padding(24.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
                     Text(
                         text = stringResource(R.string.note_open_failed),
                         textAlign = TextAlign.Center,
                     )
-            }
+                }
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ToolButton(
+    selected: Boolean,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    onClick: () -> Unit,
+) {
+    if (selected) {
+        FilledTonalIconButton(onClick = onClick) { Icon(icon, label) }
+    } else {
+        IconButton(onClick = onClick) { Icon(icon, label) }
+    }
+}
+
+@Composable
+private fun ToolActions(
+    ready: EditorUiState.Ready,
+    viewModel: EditorViewModel,
+) {
+    ToolButton(
+        selected = ready.tool == InkTool.PEN,
+        icon = Icons.Filled.Edit,
+        label = stringResource(R.string.tool_pen),
+        onClick = { viewModel.selectTool(InkTool.PEN) },
+    )
+    ToolButton(
+        selected = ready.tool == InkTool.ERASER,
+        icon = Icons.Filled.Delete,
+        label = stringResource(R.string.tool_eraser),
+        onClick = { viewModel.selectTool(InkTool.ERASER) },
+    )
+    IconButton(onClick = viewModel::undo, enabled = ready.canUndo) {
+        Icon(Icons.AutoMirrored.Filled.Undo, stringResource(R.string.action_undo))
+    }
+    IconButton(onClick = viewModel::redo, enabled = ready.canRedo) {
+        Icon(Icons.AutoMirrored.Filled.Redo, stringResource(R.string.action_redo))
     }
 }

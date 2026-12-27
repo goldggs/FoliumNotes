@@ -2,6 +2,9 @@
 <resources>
     <string name="editor_title_default">Note</string>
     <string name="action_back">Back</string>
-    <string name="canvas_unavailable">The drawing canvas is not available in this build.</string>
+    <string name="tool_pen">Pen</string>
+    <string name="tool_eraser">Eraser</string>
+    <string name="action_undo">Undo</string>
+    <string name="action_redo">Redo</string>
     <string name="note_open_failed">This note could not be opened. Nothing was changed.</string>
 </resources>
