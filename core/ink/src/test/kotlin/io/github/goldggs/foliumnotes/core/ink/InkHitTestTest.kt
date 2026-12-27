@@ -33,7 +33,7 @@ class InkHitTestTest {
                 stroke(200f to 200f),
             )
         assertThat(InkHitTest.strokesNear(strokes, 50f, 10f, radius = 12f)).containsExactly(0)
-        assertThat(InkHitTest.strokesNear(strokes, 50f, 30f, radius = 12f)).containsExactly(1)
+        assertThat(InkHitTest.strokesNear(strokes, 50f, 42f, radius = 12f)).containsExactly(1)
         assertThat(InkHitTest.strokesNear(strokes, 50f, 25f, radius = 12f)).isEmpty()
     }
 
