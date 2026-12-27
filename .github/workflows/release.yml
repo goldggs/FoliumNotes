@@ -1,0 +1,110 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build, sign, and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Tag must point at main and must be a plain semantic version
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          git fetch origin main --depth=1
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::Tag $TAG is not on main."
+            exit 1
+          fi
+          if ! [[ "$TAG" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            echo "::error::Tag $TAG does not match vMAJOR.MINOR.PATCH."
+            exit 1
+          fi
+
+      - name: Derive version code and check it increases
+        id: version
+        run: |
+          python3 scripts/version_code.py "$GITHUB_REF_NAME" > /tmp/version.env
+          cat /tmp/version.env >> "$GITHUB_OUTPUT"
+          PREVIOUS=$(git tag -l 'v*.*.*' --sort=-v:refname | grep -v "^${GITHUB_REF_NAME}$" | head -n 1 || true)
+          if [ -n "$PREVIOUS" ]; then
+            PREV_CODE=$(python3 scripts/version_code.py "$PREVIOUS" | grep '^VERSION_CODE=' | cut -d= -f2)
+            NEW_CODE=$(grep '^VERSION_CODE=' /tmp/version.env | cut -d= -f2)
+            if [ "$NEW_CODE" -le "$PREV_CODE" ]; then
+              echo "::error::Version code $NEW_CODE does not increase over $PREVIOUS ($PREV_CODE)."
+              exit 1
+            fi
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-37.0 build-tools;37.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Restore release keystore from secrets
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$RELEASE_KEYSTORE_BASE64" ]; then
+            echo "::error::RELEASE_KEYSTORE_BASE64 is not set. Releases must be signed."
+            exit 1
+          fi
+          KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
+          echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_PATH"
+          echo "FN_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+
+      - name: Build signed release APK with R8
+        env:
+          FN_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          FN_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          FN_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          ./gradlew :app:assembleRelease \
+            -PfoliumVersionCode=${{ steps.version.outputs.VERSION_CODE }} \
+            -PfoliumVersionName=${{ steps.version.outputs.VERSION_NAME }} \
+            --stacktrace
+
+      - name: Remove keystore from runner
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks"
+
+      - name: Verify size, permissions, manifest, and signature
+        run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          scripts/check_apk.sh "$APK" --require-signed
+          "$ANDROID_HOME"/build-tools/37.0.0/apksigner verify --print-certs "$APK"
+
+      - name: Write version.json and stage assets
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk dist/FoliumNotes.apk
+          python3 scripts/write_version_json.py \
+            --apk dist/FoliumNotes.apk \
+            --version-code "${{ steps.version.outputs.VERSION_CODE }}" \
+            --version-name "${{ steps.version.outputs.VERSION_NAME }}" \
+            --min-sdk 29 \
+            --out dist/version.json
+          cp app/build/outputs/mapping/release/mapping.txt dist/mapping.txt
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            dist/FoliumNotes.apk dist/version.json dist/mapping.txt \
+            --title "FoliumNotes ${{ steps.version.outputs.VERSION_NAME }}" \
+            --notes-file scripts/release-notes-template.md
