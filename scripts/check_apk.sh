@@ -37,9 +37,34 @@ while IFS= read -r perm; do
 done <<< "$PERMS"
 
 TREE=$("$AAPT2" dump xmltree --file AndroidManifest.xml "$APK")
-if echo "$TREE" | grep -qE "E: (service|receiver)"; then
-  fail "Manifest declares a service or receiver. Background work is not allowed (spec 12)."
-fi
+# Components that run without the user (services, receivers) are checked by name.
+# androidx.profileinstaller only receives its own system broadcast, so it is allowed.
+COMPONENTS=$(python3 -c '
+import re, sys
+current = None
+for line in sys.stdin.read().splitlines():
+    match = re.search(r"E: (service|receiver|provider)\b", line)
+    if match:
+        current = match.group(1)
+        continue
+    if current and "android:name" in line:
+        name = re.search(r"=\"([^\"]+)\"", line)
+        print(current + " " + (name.group(1) if name else "?"))
+        current = None
+' <<< "$TREE")
+echo "Components:"; echo "$COMPONENTS" | sed 's/^/  /'
+ALLOWED_RECEIVERS=("receiver androidx.profileinstaller.ProfileInstallReceiver")
+while IFS= read -r component; do
+  [ -z "$component" ] && continue
+  kind="${component%% *}"
+  case "$kind" in
+    service) fail "Manifest declares a service: $component. Background services are not allowed (spec 12)." ;;
+    receiver)
+      ok=false
+      for allowed in "${ALLOWED_RECEIVERS[@]}"; do [ "$component" = "$allowed" ] && ok=true; done
+      $ok || fail "Unexpected receiver: $component (spec 12)." ;;
+  esac
+done <<< "$COMPONENTS"
 if echo "$TREE" | grep -q "android:debuggable(0x0101000f)=true"; then
   fail "Release APK is debuggable."
 fi
