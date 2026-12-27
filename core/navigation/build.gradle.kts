@@ -2,7 +2,6 @@ plugins {
     id("foliumnotes.android")
     id("foliumnotes.testing")
     id("foliumnotes.quality")
-    id("foliumnotes.compose")
 }
 
 android {

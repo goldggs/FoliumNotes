@@ -1,6 +1,5 @@
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.plugin.compose")
     id("foliumnotes.kotlin")
 }
 
@@ -11,7 +10,11 @@ val releaseVersionName: String = (findProperty("foliumVersionName") as String?) 
 
 android {
     namespace = "io.github.goldggs.foliumnotes"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
     defaultConfig {
         applicationId = "io.github.goldggs.foliumnotes"
         minSdk = 29
@@ -50,9 +53,6 @@ android {
             isMinifyEnabled = false
             isDebuggable = true
         }
-    }
-    buildFeatures {
-        compose = true
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

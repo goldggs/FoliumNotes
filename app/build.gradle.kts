@@ -8,6 +8,9 @@ plugins {
 
 android {
     namespace = "io.github.goldggs.foliumnotes"
+    buildFeatures {
+        compose = true
+    }
 }
 
 dependencies {

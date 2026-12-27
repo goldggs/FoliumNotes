@@ -5,6 +5,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// Modules that use Compose must also set buildFeatures { compose = true } in their android block.
+
 // Compose BOM and libraries come from the version catalog. Configurations are named as
 // strings because precompiled script plugins do not have accessors for them.
 val catalog = extensions.getByType<VersionCatalogsExtension>().named("libs")

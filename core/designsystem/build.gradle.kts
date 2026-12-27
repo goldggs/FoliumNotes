@@ -6,6 +6,9 @@ plugins {
 }
 
 android {
+    buildFeatures {
+        compose = true
+    }
     namespace = "io.github.goldggs.foliumnotes.core.designsystem"
 }
 
