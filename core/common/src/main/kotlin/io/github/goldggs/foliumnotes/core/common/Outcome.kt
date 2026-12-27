@@ -6,14 +6,10 @@ public sealed interface Outcome<out T> {
     public data object Loading : Outcome<Nothing>
 
     /** The request finished with [value]. */
-    public data class Success<T>(
-        public val value: T,
-    ) : Outcome<T>
+    public data class Success<T>(public val value: T) : Outcome<T>
 
-    /** The request failed. [reason] is safe to show as a plain message. */
-    public data class Failure(
-        public val reason: FailureReason,
-    ) : Outcome<Nothing>
+    /** The request failed. [reason] is safe to map to a plain message. */
+    public data class Failure(public val reason: FailureReason) : Outcome<Nothing>
 }
 
 /** Plain, user-facing failure categories. Raw exception text is never shown to users. */
@@ -24,5 +20,8 @@ public enum class FailureReason {
     NO_SPACE,
     NO_NETWORK,
     DENIED,
+    INVALID_NAME,
+    NAME_TAKEN,
+    INVALID_MOVE,
     UNKNOWN,
 }
