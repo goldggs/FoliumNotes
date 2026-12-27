@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Backups are disabled (allowBackup=false). This rule excludes everything for Android 10 and 11, where lint requires it. -->
+<full-backup-content>
+    <exclude domain="root" />
+</full-backup-content>
