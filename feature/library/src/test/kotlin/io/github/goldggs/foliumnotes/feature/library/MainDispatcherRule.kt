@@ -10,7 +10,7 @@ import org.junit.runner.Description
 
 /** Runs viewModelScope work eagerly so tests see every state change in order. */
 @OptIn(ExperimentalCoroutinesApi::class)
-internal class MainDispatcherRule : TestWatcher() {
+public class MainDispatcherRule : TestWatcher() {
     override fun starting(description: Description) {
         Dispatchers.setMain(UnconfinedTestDispatcher())
     }
