@@ -21,24 +21,26 @@ public fun FoliumTheme(
     )
 }
 
-private val LightScheme: ColorScheme = lightColorScheme(
-    background = FoliumColors.PaperLight,
-    surface = FoliumColors.PaperLight,
-    onBackground = FoliumColors.InkLight,
-    onSurface = FoliumColors.InkLight,
-    primary = FoliumColors.AccentLight,
-    onPrimary = FoliumColors.PaperLight,
-    outlineVariant = FoliumColors.RuleLight,
-    error = FoliumColors.ErrorLight,
-)
+private val LightScheme: ColorScheme =
+    lightColorScheme(
+        background = FoliumColors.PaperLight,
+        surface = FoliumColors.PaperLight,
+        onBackground = FoliumColors.InkLight,
+        onSurface = FoliumColors.InkLight,
+        primary = FoliumColors.AccentLight,
+        onPrimary = FoliumColors.PaperLight,
+        outlineVariant = FoliumColors.RuleLight,
+        error = FoliumColors.ErrorLight,
+    )
 
-private val DarkScheme: ColorScheme = darkColorScheme(
-    background = FoliumColors.PaperDark,
-    surface = FoliumColors.PaperDark,
-    onBackground = FoliumColors.InkDark,
-    onSurface = FoliumColors.InkDark,
-    primary = FoliumColors.AccentDark,
-    onPrimary = FoliumColors.PaperDark,
-    outlineVariant = FoliumColors.RuleDark,
-    error = FoliumColors.ErrorDark,
-)
+private val DarkScheme: ColorScheme =
+    darkColorScheme(
+        background = FoliumColors.PaperDark,
+        surface = FoliumColors.PaperDark,
+        onBackground = FoliumColors.InkDark,
+        onSurface = FoliumColors.InkDark,
+        primary = FoliumColors.AccentDark,
+        onPrimary = FoliumColors.PaperDark,
+        outlineVariant = FoliumColors.RuleDark,
+        error = FoliumColors.ErrorDark,
+    )

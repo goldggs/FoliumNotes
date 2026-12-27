@@ -8,13 +8,20 @@ import io.github.goldggs.foliumnotes.core.model.Note
 public sealed interface LibraryState {
     /** Data is being read from storage. */
     public data object Loading : LibraryState
+
     /** The current folder has nothing in it. [folderName] is null at the library root. */
-    public data class Empty(public val folderName: String?) : LibraryState
+    public data class Empty(
+        public val folderName: String?,
+    ) : LibraryState
+
     /** The folder has folders and notes to list. */
     public data class Content(
         public val folders: List<Folder>,
         public val notes: List<Note>,
     ) : LibraryState
+
     /** Reading the library failed. The reason maps to a plain message. */
-    public data class Error(public val reason: FailureReason) : LibraryState
+    public data class Error(
+        public val reason: FailureReason,
+    ) : LibraryState
 }

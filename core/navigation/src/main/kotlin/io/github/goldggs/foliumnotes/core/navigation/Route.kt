@@ -5,7 +5,14 @@ package io.github.goldggs.foliumnotes.core.navigation
  * they only import these types.
  */
 public sealed interface Route {
+    /** The library root. */
     public data object Library : Route
-    public data class Editor(public val noteId: String) : Route
+
+    /** Opens one note in the canvas editor. */
+    public data class Editor(
+        public val noteId: String,
+    ) : Route
+
+    /** The settings screen. */
     public data object Settings : Route
 }

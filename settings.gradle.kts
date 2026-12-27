@@ -30,5 +30,5 @@ include(
     ":core:navigation",
     ":core:designsystem",
     ":core:common",
-    ":core:testing"
+    ":core:testing",
 )

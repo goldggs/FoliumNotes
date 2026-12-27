@@ -4,7 +4,6 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
 class ConflictNamesTest {
-
     @Test
     fun freeNameIsReturnedUnchanged() {
         assertThat(ConflictNames.resolve("Biology", listOf("Chemistry"))).isEqualTo("Biology")

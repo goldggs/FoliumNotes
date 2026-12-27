@@ -27,9 +27,10 @@ public fun EmptyState(
     onSecondary: (() -> Unit)? = null,
 ) {
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(FoliumSpacing.xl),
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .padding(FoliumSpacing.xl),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

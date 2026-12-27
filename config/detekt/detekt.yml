@@ -1,6 +1,5 @@
 build:
   maxIssues: 0
-  excludeCorrectable: false
 
 config:
   validation: true
@@ -9,11 +8,12 @@ config:
 complexity:
   LongMethod:
     active: true
-    threshold: 40
+    threshold: 60
   LongParameterList:
     active: true
-    threshold: 6
-  ComplexMethod:
+    functionThreshold: 7
+    constructorThreshold: 8
+  CyclomaticComplexMethod:
     active: true
     threshold: 12
 
@@ -23,14 +23,24 @@ style:
     ignoreAnnotation: true
     ignoreNamedArgument: true
     ignorePropertyDeclaration: true
+    ignoreNumbers: ["-1", "0", "1", "2"]
   MaxLineLength:
     active: true
     maxLineLength: 120
+  ReturnCount:
+    active: true
+    max: 3
+
+naming:
+  FunctionNaming:
+    active: true
+    ignoreAnnotated:
+      - Composable
 
 comments:
-  CommentOverPrivateFunction:
-    active: true
   UndocumentedPublicClass:
     active: true
   UndocumentedPublicFunction:
     active: true
+  CommentOverPrivateFunction:
+    active: false

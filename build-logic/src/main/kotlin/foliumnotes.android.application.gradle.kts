@@ -34,11 +34,12 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             isDebuggable = false
-            signingConfig = if (System.getenv("FN_KEYSTORE_PATH") != null) {
-                signingConfigs.getByName("release")
-            } else {
-                null
-            }
+            signingConfig =
+                if (System.getenv("FN_KEYSTORE_PATH") != null) {
+                    signingConfigs.getByName("release")
+                } else {
+                    null
+                }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
