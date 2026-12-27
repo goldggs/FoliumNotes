@@ -81,3 +81,37 @@ jobs:
           arch: x86_64
           target: google_apis
           script: ./gradlew connectedDebugAndroidTest --stacktrace
+
+  signing-dry-run:
+    name: Signing pipeline dry run (throwaway key)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # Proves the signing path works without the real release key. The key is generated here,
+    # used once, and deleted in the same step. Nothing is published from this job.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platform-tools platforms;android-37.1 build-tools;37.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Generate throwaway key, sign, verify, discard
+        run: |
+          set -euo pipefail
+          WORK="$RUNNER_TEMP/dry-run"
+          mkdir -p "$WORK"
+          PASS="$(openssl rand -hex 24)"
+          keytool -genkeypair -v -keystore "$WORK/throwaway.jks" -alias dryrun \
+            -keyalg RSA -keysize 2048 -validity 1 \
+            -storepass "$PASS" -keypass "$PASS" \
+            -dname "CN=FoliumNotes CI dry run, O=CI, C=KW" >/dev/null 2>&1
+          FN_KEYSTORE_PATH="$WORK/throwaway.jks" FN_KEYSTORE_PASSWORD="$PASS" \
+            FN_KEY_ALIAS=dryrun FN_KEY_PASSWORD="$PASS" \
+            ./gradlew :app:assembleRelease --stacktrace
+          "$ANDROID_HOME"/build-tools/37.0.0/apksigner verify --print-certs \
+            app/build/outputs/apk/release/app-release.apk
+          rm -rf "$WORK"
+          unset PASS

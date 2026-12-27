@@ -61,3 +61,11 @@ Entries are added as work proceeds. Newest entries go at the bottom of their sec
 |---|---|---|
 | D33 | OWASP Dependency-Check, SBOM generation, and Macrobenchmark are not configured. | Tracked in ROADMAP.md under "Build gates still to add". |
 | D34 | No v1.0.0 tag. The app is a shell, so a release would publish an app that does not do what the spec describes. | Owner decision. See the final report. |
+
+## Continuation run, Phase 0
+
+| # | Decision | Reason |
+|---|---|---|
+| D35 | Release secrets are named `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` | Continuation prompt D-E. Applied in release.yml and RELEASING.md. |
+| D36 | Signing dry run runs on every pull request and push, with a key generated and deleted inside the job | Proves the signing path without touching the real key (continuation Phase 0). It never publishes. |
+| D37 | KV namespace ID for the rate limiter is committed in relay/wrangler.toml | Continuation D-G. The ID is an identifier, not a secret. |

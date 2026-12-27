@@ -57,21 +57,21 @@ jobs:
 
       - name: Restore release keystore from secrets
         env:
-          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: |
-          if [ -z "$RELEASE_KEYSTORE_BASE64" ]; then
-            echo "::error::RELEASE_KEYSTORE_BASE64 is not set. Releases must be signed."
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::KEYSTORE_BASE64 is not set. Releases must be signed."
             exit 1
           fi
           KEYSTORE_PATH="$RUNNER_TEMP/release.jks"
-          echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_PATH"
+          echo "$KEYSTORE_BASE64" | base64 -d > "$KEYSTORE_PATH"
           echo "FN_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
 
       - name: Build signed release APK with R8
         env:
-          FN_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
-          FN_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
-          FN_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          FN_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          FN_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          FN_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           ./gradlew :app:assembleRelease \
             -PfoliumVersionCode=${{ steps.version.outputs.VERSION_CODE }} \

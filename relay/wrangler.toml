@@ -5,7 +5,7 @@ compatibility_date = "2026-01-01"
 # Rate limit state: one counter per hashed client key per hour (see README).
 [[kv_namespaces]]
 binding = "RATE_LIMIT"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
+id = "bbafcf588f554b68a422b1aada85e1e7"
 
 # Secrets (set with `wrangler secret put`, never committed):
 #   GITHUB_TOKEN   fine-grained PAT, Issues read and write on goldggs/FoliumNotes only
