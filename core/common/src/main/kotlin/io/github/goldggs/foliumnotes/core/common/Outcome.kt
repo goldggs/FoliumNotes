@@ -10,7 +10,7 @@ public sealed interface Outcome<out T> {
         public val value: T,
     ) : Outcome<T>
 
-    /** The request failed. [reason] is safe to show as a plain message. */
+    /** The request failed. [reason] is safe to map to a plain message. */
     public data class Failure(
         public val reason: FailureReason,
     ) : Outcome<Nothing>
@@ -24,5 +24,8 @@ public enum class FailureReason {
     NO_SPACE,
     NO_NETWORK,
     DENIED,
+    INVALID_NAME,
+    NAME_TAKEN,
+    INVALID_MOVE,
     UNKNOWN,
 }

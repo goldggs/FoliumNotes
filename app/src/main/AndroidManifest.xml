@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Network is used only for the update check and the bug report (spec sections 8 and 9). -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -25,5 +27,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Room's invalidation service is for multi-process use, which this app never enables. Background services are not allowed (spec 12). -->
+        <service
+            android:name="androidx.room.MultiInstanceInvalidationService"
+            tools:node="remove"
+            tools:ignore="MissingClass" />  <!-- Lint reads the element before the merge removes it. -->
     </application>
 </manifest>

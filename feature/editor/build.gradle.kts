@@ -12,3 +12,11 @@ android {
     }
     namespace = "io.github.goldggs.foliumnotes.feature.editor"
 }
+
+dependencies {
+    implementation(project(":core:model"))
+    implementation(project(":core:common"))
+    implementation(project(":core:data"))
+    implementation(libs.androidx.compose.material.icons.extended)
+    implementation(libs.hilt.navigation.compose)
+}

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="editor_title_default">Note</string>
+    <string name="action_back">Back</string>
+    <string name="canvas_unavailable">The drawing canvas is not available in this build.</string>
+    <string name="note_open_failed">This note could not be opened. Nothing was changed.</string>
+</resources>

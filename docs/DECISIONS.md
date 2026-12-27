@@ -69,3 +69,36 @@ Entries are added as work proceeds. Newest entries go at the bottom of their sec
 | D35 | Release secrets are named `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` | Continuation prompt D-E. Applied in release.yml and RELEASING.md. |
 | D36 | Signing dry run runs on every pull request and push, with a key generated and deleted inside the job | Proves the signing path without touching the real key (continuation Phase 0). It never publishes. |
 | D37 | KV namespace ID for the rate limiter is committed in relay/wrangler.toml | Continuation D-G. The ID is an identifier, not a secret. |
+
+## Continuation run, Phase 1
+
+| # | Decision | Reason |
+|---|---|---|
+| D38 | `LibraryStore` carries `@Suppress("TooManyFunctions")` | It is the only write path for the file-backed library, so the rules (naming, moves, deletes, duplicates) stay in one place. Splitting it would spread the invariants across classes. |
+| D39 | `guarded()` in `LibraryStore` carries `@Suppress("SwallowedException")` | Raw exception text is never shown to users (spec section 11). Only a category (`FailureReason`) is kept, so the exception is deliberately not forwarded. |
+
+## Continuation run, Phase 1 (library, completion)
+
+| # | Decision | Reason |
+|---|---|---|
+| D40 | `LibraryViewModel` carries a file-level `@Suppress("TooManyFunctions")` | It is the single owner of library actions for one screen. Splitting it now would mean inventing use-case classes with no second caller. Remove when the editor adds its own state model. |
+| D41 | `LibraryRepository` and `FileLibraryRepository` carry `@Suppress("TooManyFunctions")` | One method per library operation (spec 7.1). Each method is a thin call to the store; the contract is clearer as one interface. |
+| D42 | `LibraryScreen.kt` carries a file-level `@Suppress("TooManyFunctions")` | The screen's small composables and menus belong together until the editor adds more screen files. Remove when they are split by area. |
+| D43 | REVERSED by D48. The Room index is built in Phase 1, as the continuation brief and spec 7.4 require. | Owner instruction. Keeping it out of Phase 1 would leave listing and search reading every file. |
+| D44 | View mode and sort order are stored in SharedPreferences, not DataStore | Chosen for this phase because the values are read synchronously at startup. DataStore (already in the catalog) remains the alternative if a later phase needs async or typed storage. |
+| D45 | Importing a PDF reports `ImportUnavailable` in Phase 1 | PDF import is Phase 3. The library shows a message instead of doing nothing. Opening a note from the library is not verified in this phase and is tracked in docs/STATUS.md. |
+| D46 | The 5,000-note test is a JVM test of `LibraryStore` with a directly written fixture, and budgets are generous (15 s load, 2 s search) | Local hardware is slow and CI runners vary. The test catches accidental quadratic work. Real device timing belongs to the Phase 8 benchmarks. |
+| D47 | The library screen has no instrumented or screenshot test yet | Deferred to Phase 8 (instrumented harness) and Phase 9 (screenshot tests). Gap recorded in STATUS.md. |
+
+## Continuation run, Phase 1 (Room index, note open, UI tests)
+
+| # | Decision | Reason |
+|---|---|---|
+| D48 | The Room index is built in `core:storage` and is the read path for listing and search. Files stay the source of truth. Writes are validated against the index, not against a read of every file. The index is checked against the folder directories once per store instance, and rebuilt when it is stale or its ids do not match. | Owner instruction and spec 7.4. A write no longer reads every file, and listing 5,000 notes does not read 5,000 files. The directory check catches folders added or removed outside the app. It does not catch in-place edits made outside the app. |
+| D49 | The index stores `pageCount` for each note. It is 0 until pages exist. Phase 2 must fill it when it adds pages. | Spec 7.4 lists page counts as index data. No page model exists before Phase 2. |
+| D50 | The index database lives in the app's databases folder, not in the library folder. A schema change uses a destructive fallback that drops only the index tables. The next read rebuilds them. | Spec 7.4: a rebuild never deletes source files. Keeping the index outside the library folder makes that true by construction. |
+| D51 | `FileLibraryRepository` is a Hilt singleton. The index database opens once per process. | Room keeps one open connection per database file. A repository per screen would leak connections. |
+| D52 | `FileLibraryRepository(context, root, databaseName)` is public as a test seam. UI tests use it so that each test has its own library folder and index database. | Tests must not depend on data left by earlier tests. Production code uses the Hilt constructor. |
+| D53 | Opening a note routes to the editor screen, which shows the note's title and says the drawing canvas is not available in this build. The canvas is Phase 2 work. | Owner requirement that opening a note works in Phase 1. The message states a fact and does not describe a future release. |
+| D54 | Phase 1 checks: an instrumented index test with 5,000 notes (search expects 111 matches), Compose UI tests for the empty state, folder navigation, and note open, and an end-to-end test from the library to the editor. | Gates in continuation section 4. The emulator job runs them. |
+| D55 | The merged manifest removes `androidx.room.MultiInstanceInvalidationService` with `tools:node="remove"`. | Room's runtime declares the service. The app does not enable multi-instance invalidation, so it never starts. Spec 12 and the manifest gate forbid background services. |
