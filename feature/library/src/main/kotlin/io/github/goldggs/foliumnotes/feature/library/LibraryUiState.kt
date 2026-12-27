@@ -19,6 +19,8 @@ public data class LibraryUiState(
     public val viewMode: ViewMode = ViewMode.LIST,
     public val dialog: LibraryDialog? = null,
     public val message: LibraryMessage? = null,
+    /** A note the user asked to open. The host navigates to it and clears this with [LibraryViewModel.noteOpened]. */
+    public val openedNote: NodeId? = null,
 )
 
 /** Where a title search looks. */
@@ -64,9 +66,6 @@ public sealed interface LibraryMessage {
     public data class Failed(
         public val reason: FailureReason,
     ) : LibraryMessage
-
-    /** Opening notes arrives with the editor in Phase 2. */
-    public data object NoteOpenUnavailable : LibraryMessage
 
     /** Importing PDFs arrives in Phase 3. */
     public data object ImportUnavailable : LibraryMessage

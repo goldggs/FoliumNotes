@@ -6,6 +6,8 @@ import com.google.common.truth.Truth.assertThat
 import io.github.goldggs.foliumnotes.core.common.FailureReason
 import io.github.goldggs.foliumnotes.core.model.Folder
 import io.github.goldggs.foliumnotes.core.model.NodeId
+import io.github.goldggs.foliumnotes.core.model.Note
+import io.github.goldggs.foliumnotes.core.model.NoteKind
 import io.github.goldggs.foliumnotes.core.model.SortOrder
 import io.github.goldggs.foliumnotes.core.model.ViewMode
 import kotlinx.coroutines.test.runTest
@@ -180,13 +182,14 @@ class LibraryViewModelTest {
         }
 
     @Test
-    fun openingNoteSaysItIsNotAvailableYet() =
+    fun openingNoteRequestsItsOpenUntilTheHostTakesIt() =
         runTest {
             val vm = viewModel()
-            vm.openNote()
-            assertThat(vm.ui.value.message).isEqualTo(LibraryMessage.NoteOpenUnavailable)
-            vm.messageShown()
-            assertThat(vm.ui.value.message).isNull()
+            val note = Note(NodeId("note-x"), null, "Cells", NoteKind.HANDWRITTEN, 0L, 0L)
+            vm.openNote(note)
+            assertThat(vm.ui.value.openedNote).isEqualTo(NodeId("note-x"))
+            vm.noteOpened()
+            assertThat(vm.ui.value.openedNote).isNull()
         }
 
     @Test

@@ -22,6 +22,7 @@ class LibraryStoreTest {
         LibraryStore(
             root = root,
             time = TimeSource { clock },
+            index = InMemoryLibraryIndex(),
             newId = { "id-${++counter}" },
         )
 

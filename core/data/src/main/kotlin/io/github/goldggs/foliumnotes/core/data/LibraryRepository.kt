@@ -74,4 +74,7 @@ public interface LibraryRepository {
 
     /** Deletes a note and its files. */
     public suspend fun deleteNote(id: NodeId): Outcome<Unit>
+
+    /** One note, for opening it. */
+    public suspend fun note(id: NodeId): Outcome<Note>
 }

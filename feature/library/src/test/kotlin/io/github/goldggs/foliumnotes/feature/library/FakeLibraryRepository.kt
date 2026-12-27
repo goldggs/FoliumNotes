@@ -173,4 +173,9 @@ internal class FakeLibraryRepository : LibraryRepository {
         if (notes.remove(id) == null) return Outcome.Failure(FailureReason.NOT_FOUND)
         return Outcome.Success(Unit)
     }
+
+    override suspend fun note(id: NodeId): Outcome<Note> {
+        val found = notes[id] ?: return Outcome.Failure(FailureReason.NOT_FOUND)
+        return Outcome.Success(found)
+    }
 }

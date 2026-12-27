@@ -73,6 +73,7 @@ import io.github.goldggs.foliumnotes.core.model.Folder
 import io.github.goldggs.foliumnotes.core.model.FolderTree
 import io.github.goldggs.foliumnotes.core.model.NameProblem
 import io.github.goldggs.foliumnotes.core.model.NameRules
+import io.github.goldggs.foliumnotes.core.model.NodeId
 import io.github.goldggs.foliumnotes.core.model.Note
 import io.github.goldggs.foliumnotes.core.model.SortOrder
 import io.github.goldggs.foliumnotes.core.model.ViewMode
@@ -80,13 +81,22 @@ import io.github.goldggs.foliumnotes.core.model.ViewMode
 /** Library screen. Stateless apart from transient menus; all data comes from [LibraryViewModel]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-public fun LibraryScreen(viewModel: LibraryViewModel = hiltViewModel()) {
+public fun LibraryScreen(
+    viewModel: LibraryViewModel = hiltViewModel(),
+    onOpenNote: (NodeId) -> Unit,
+) {
     val state by viewModel.ui.collectAsStateWithLifecycle()
     val snackbarHost = remember { SnackbarHostState() }
     val messageString = state.message?.let { messageText(it) }
 
     BackHandler(enabled = state.searchOpen || state.path.isNotEmpty()) {
         if (state.searchOpen) viewModel.setSearchOpen(false) else viewModel.goUp()
+    }
+
+    LaunchedEffect(state.openedNote) {
+        val noteId = state.openedNote ?: return@LaunchedEffect
+        onOpenNote(noteId)
+        viewModel.noteOpened()
     }
 
     LaunchedEffect(state.message) {
@@ -347,7 +357,7 @@ private fun GridContent(
                 name = note.title,
                 subtitle = stringResource(R.string.kind_note),
                 icon = Icons.Filled.Description,
-                onOpen = viewModel::openNote,
+                onOpen = { viewModel.openNote(note) },
                 menu = { close -> NoteMenu(note, viewModel, close) },
             )
         }
@@ -374,7 +384,7 @@ private fun ListContent(
                 name = note.title,
                 subtitle = stringResource(R.string.kind_note),
                 icon = Icons.Filled.Description,
-                onOpen = viewModel::openNote,
+                onOpen = { viewModel.openNote(note) },
                 menu = { close -> NoteMenu(note, viewModel, close) },
             )
         }
@@ -745,6 +755,5 @@ internal fun failureText(reason: FailureReason): Int =
 private fun messageText(message: LibraryMessage): String =
     when (message) {
         is LibraryMessage.Failed -> stringResource(failureText(message.reason))
-        LibraryMessage.NoteOpenUnavailable -> stringResource(R.string.note_open_unavailable)
         LibraryMessage.ImportUnavailable -> stringResource(R.string.not_available_yet)
     }

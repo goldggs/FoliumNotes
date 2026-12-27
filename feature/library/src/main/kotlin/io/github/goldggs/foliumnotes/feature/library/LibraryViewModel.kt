@@ -207,9 +207,14 @@ public class LibraryViewModel
             mutate { repository.duplicateNote(note.id) }
         }
 
-        /** Notes cannot be opened until the editor exists. Says so instead of doing nothing. */
-        public fun openNote() {
-            mutable.update { it.copy(message = LibraryMessage.NoteOpenUnavailable) }
+        /** Asks the host to open [note]. The request stays until the host calls [noteOpened]. */
+        public fun openNote(note: Note) {
+            mutable.update { it.copy(openedNote = note.id) }
+        }
+
+        /** Clears the open request after the host has handled it. */
+        public fun noteOpened() {
+            mutable.update { it.copy(openedNote = null) }
         }
 
         /** PDF import is wired in Phase 3. Until then the action says so. */

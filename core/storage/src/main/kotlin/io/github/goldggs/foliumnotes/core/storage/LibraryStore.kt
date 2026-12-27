@@ -19,30 +19,40 @@ import java.io.IOException
 import java.util.UUID
 
 /**
- * File-backed library (spec 7.1). The files are the source of truth. This class keeps an in-memory copy
- * of the tree and drops it after every write. It never deletes a file it does not own, and a file it cannot
- * read is skipped, not removed.
+ * File-backed library (spec 7.1). The files are the source of truth. Reads and validation go through
+ * [index] (spec 7.4), which is checked against the folders on disk before first use and rebuilt from the
+ * files whenever it is stale or does not match. A file this class cannot read is skipped, never removed.
  */
 @Suppress("TooManyFunctions") // One class owns every library write so the rules stay in one place (see DECISIONS).
 public class LibraryStore(
     private val root: File,
     private val time: TimeSource,
+    private val index: LibraryIndex,
     private val newId: () -> String = { UUID.randomUUID().toString() },
 ) {
-    private var snapshot: Snapshot? = null
+    /** True once this instance has checked the index against the folders on disk. */
+    private var verified = false
+
+    /** True once this operation has marked the index stale. Avoids one database write per file. */
+    private var stalePending = false
 
     /** Contents of [folderId], or of the library root when it is null. */
     @Synchronized
     public fun contents(folderId: NodeId?): Outcome<FolderContents> =
-        reading { snap ->
-            val folder = folderId?.let { snap.folders[it] ?: throw LibraryFailure(FailureReason.NOT_FOUND) }
+        reading {
+            val folder = folderId?.let { index.folder(it) ?: throw LibraryFailure(FailureReason.NOT_FOUND) }
             FolderContents(
                 folder = folder,
-                path = FolderTree.path(snap.folders.values, folderId),
-                folders = snap.folders.values.filter { it.parentId == folderId },
-                notes = snap.notes.values.filter { it.folderId == folderId },
+                path = FolderTree.path(index.allFolders(), folderId),
+                folders = index.childFolders(folderId),
+                notes = index.notesIn(folderId),
             )
         }
+
+    /** One note, for opening it. */
+    @Synchronized
+    public fun note(id: NodeId): Outcome<Note> =
+        reading { index.note(id) ?: throw LibraryFailure(FailureReason.NOT_FOUND) }
 
     /** Folders and notes whose titles contain [query], ignoring case. A blank query returns nothing. */
     @Synchronized
@@ -50,32 +60,17 @@ public class LibraryStore(
         query: String,
         scope: SearchScope,
     ): Outcome<SearchResults> =
-        reading { snap ->
+        reading {
             val needle = query.trim()
             if (needle.isEmpty()) return@reading SearchResults(emptyList(), emptyList())
-            val excluded = (scope as? SearchScope.WithinFolder)?.folderId
-            val scopeIds: Set<NodeId>? =
-                excluded?.let { id ->
-                    if (!snap.folders.containsKey(id)) throw LibraryFailure(FailureReason.NOT_FOUND)
-                    FolderTree.subtreeIds(snap.folders.values, id)
-                }
-            val folderHits =
-                snap.folders.values.filter { folder ->
-                    folder.name.contains(needle, ignoreCase = true) &&
-                        (scopeIds == null || (folder.id in scopeIds && folder.id != excluded))
-                }
-            val noteHits =
-                snap.notes.values.filter { note ->
-                    val parent = note.folderId
-                    note.title.contains(needle, ignoreCase = true) &&
-                        (scopeIds == null || (parent != null && parent in scopeIds))
-                }
-            SearchResults(folderHits, noteHits)
+            val within = (scope as? SearchScope.WithinFolder)?.folderId
+            if (within != null && index.folder(within) == null) throw LibraryFailure(FailureReason.NOT_FOUND)
+            SearchResults(index.searchFolders(needle, within), index.searchNotes(needle, within))
         }
 
     /** Every folder in the library, used to pick a move destination. */
     @Synchronized
-    public fun allFolders(): Outcome<List<Folder>> = reading { it.folders.values.toList() }
+    public fun allFolders(): Outcome<List<Folder>> = reading { index.allFolders() }
 
     /** Creates a folder. A name already used in [parentId] gets a number appended. */
     @Synchronized
@@ -83,13 +78,10 @@ public class LibraryStore(
         parentId: NodeId?,
         name: String,
     ): Outcome<Folder> =
-        writing { snap ->
+        writing {
             val clean = validName(name)
-            requireFolder(snap, parentId)
-            val siblings =
-                snap.folders.values
-                    .filter { it.parentId == parentId }
-                    .map { it.name }
+            requireFolder(parentId)
+            val siblings = index.childFolders(parentId).map { it.name }
             val now = time.nowMillis()
             val folder = Folder(NodeId(newId()), parentId, ConflictNames.resolve(clean, siblings), now, now)
             persistFolder(folder)
@@ -102,12 +94,12 @@ public class LibraryStore(
         id: NodeId,
         name: String,
     ): Outcome<Folder> =
-        writing { snap ->
+        writing {
             val clean = validName(name)
-            val folder = snap.folders[id] ?: throw LibraryFailure(FailureReason.NOT_FOUND)
+            val folder = index.folder(id) ?: throw LibraryFailure(FailureReason.NOT_FOUND)
             val taken =
-                snap.folders.values.any {
-                    it.parentId == folder.parentId && it.id != id && it.name.equals(clean, ignoreCase = true)
+                index.childFolders(folder.parentId).any {
+                    it.id != id && it.name.equals(clean, ignoreCase = true)
                 }
             if (taken) throw LibraryFailure(FailureReason.NAME_TAKEN)
             val updated = folder.copy(name = clean, modified = time.nowMillis())
@@ -121,16 +113,13 @@ public class LibraryStore(
         id: NodeId,
         parentId: NodeId?,
     ): Outcome<Folder> =
-        writing { snap ->
-            val folder = snap.folders[id] ?: throw LibraryFailure(FailureReason.NOT_FOUND)
-            requireFolder(snap, parentId)
-            if (FolderTree.isInvalidMove(snap.folders.values, id, parentId)) {
+        writing {
+            val folder = index.folder(id) ?: throw LibraryFailure(FailureReason.NOT_FOUND)
+            requireFolder(parentId)
+            if (FolderTree.isInvalidMove(index.allFolders(), id, parentId)) {
                 throw LibraryFailure(FailureReason.INVALID_MOVE)
             }
-            val siblings =
-                snap.folders.values
-                    .filter { it.parentId == parentId && it.id != id }
-                    .map { it.name }
+            val siblings = index.childFolders(parentId).filter { it.id != id }.map { it.name }
             val updated =
                 folder.copy(
                     parentId = parentId,
@@ -143,18 +132,23 @@ public class LibraryStore(
 
     /** Counts what [id] would remove. Used by the confirmation dialog before anything is deleted. */
     @Synchronized
-    public fun describeFolderDeletion(id: NodeId): Outcome<DeleteSummary> = reading { summarize(it, id) }
+    public fun describeFolderDeletion(id: NodeId): Outcome<DeleteSummary> = reading { summarize(id) }
 
     /** Deletes a folder, every folder inside it, and every note inside those. */
     @Synchronized
     public fun deleteFolder(id: NodeId): Outcome<DeleteSummary> =
-        writing { snap ->
-            val summary = summarize(snap, id)
-            val ids = FolderTree.subtreeIds(snap.folders.values, id)
-            snap.notes.values
-                .filter { note -> note.folderId != null && note.folderId in ids }
-                .forEach { deleteDirectory(noteDirectory(it.id)) }
-            ids.forEach { deleteDirectory(folderDirectory(it)) }
+        writing {
+            val summary = summarize(id)
+            val ids = FolderTree.subtreeIds(index.allFolders(), id)
+            val notes = ids.flatMap { index.notesIn(it) }
+            notes.forEach { note ->
+                deleteDirectory(noteDirectory(note.id))
+                index.removeNote(note.id)
+            }
+            ids.forEach { folderId ->
+                deleteDirectory(folderDirectory(folderId))
+                index.removeFolder(folderId)
+            }
             summary
         }
 
@@ -164,13 +158,10 @@ public class LibraryStore(
         folderId: NodeId?,
         title: String,
     ): Outcome<Note> =
-        writing { snap ->
+        writing {
             val clean = validName(title)
-            requireFolder(snap, folderId)
-            val siblings =
-                snap.notes.values
-                    .filter { it.folderId == folderId }
-                    .map { it.title }
+            requireFolder(folderId)
+            val siblings = index.notesIn(folderId).map { it.title }
             val now = time.nowMillis()
             val note =
                 Note(
@@ -191,12 +182,12 @@ public class LibraryStore(
         id: NodeId,
         title: String,
     ): Outcome<Note> =
-        writing { snap ->
+        writing {
             val clean = validName(title)
-            val note = snap.notes[id] ?: throw LibraryFailure(FailureReason.NOT_FOUND)
+            val note = index.note(id) ?: throw LibraryFailure(FailureReason.NOT_FOUND)
             val taken =
-                snap.notes.values.any {
-                    it.folderId == note.folderId && it.id != id && it.title.equals(clean, ignoreCase = true)
+                index.notesIn(note.folderId).any {
+                    it.id != id && it.title.equals(clean, ignoreCase = true)
                 }
             if (taken) throw LibraryFailure(FailureReason.NAME_TAKEN)
             val updated = note.copy(title = clean, modified = time.nowMillis())
@@ -210,13 +201,10 @@ public class LibraryStore(
         id: NodeId,
         folderId: NodeId?,
     ): Outcome<Note> =
-        writing { snap ->
-            val note = snap.notes[id] ?: throw LibraryFailure(FailureReason.NOT_FOUND)
-            requireFolder(snap, folderId)
-            val siblings =
-                snap.notes.values
-                    .filter { it.folderId == folderId && it.id != id }
-                    .map { it.title }
+        writing {
+            val note = index.note(id) ?: throw LibraryFailure(FailureReason.NOT_FOUND)
+            requireFolder(folderId)
+            val siblings = index.notesIn(folderId).filter { it.id != id }.map { it.title }
             val updated =
                 note.copy(
                     folderId = folderId,
@@ -230,15 +218,13 @@ public class LibraryStore(
     /** Copies a note and its files into a new note next to the original. */
     @Synchronized
     public fun duplicateNote(id: NodeId): Outcome<Note> =
-        writing { snap ->
-            val source = snap.notes[id] ?: throw LibraryFailure(FailureReason.NOT_FOUND)
+        writing {
+            val source = index.note(id) ?: throw LibraryFailure(FailureReason.NOT_FOUND)
             val copyId = NodeId(newId())
+            markBeforeChange()
             noteDirectory(id).copyRecursively(noteDirectory(copyId), overwrite = false)
             val base = source.title.take(NameRules.MAX_LENGTH - COPY_SUFFIX.length)
-            val siblings =
-                snap.notes.values
-                    .filter { it.folderId == source.folderId }
-                    .map { it.title }
+            val siblings = index.notesIn(source.folderId).map { it.title }
             val now = time.nowMillis()
             val copy =
                 source.copy(
@@ -254,36 +240,56 @@ public class LibraryStore(
     /** Deletes a note and its files. */
     @Synchronized
     public fun deleteNote(id: NodeId): Outcome<Unit> =
-        writing { snap ->
-            if (!snap.notes.containsKey(id)) throw LibraryFailure(FailureReason.NOT_FOUND)
+        writing {
+            if (index.note(id) == null) throw LibraryFailure(FailureReason.NOT_FOUND)
             deleteDirectory(noteDirectory(id))
+            index.removeNote(id)
         }
 
-    private fun summarize(
-        snap: Snapshot,
-        id: NodeId,
-    ): DeleteSummary {
-        if (!snap.folders.containsKey(id)) throw LibraryFailure(FailureReason.NOT_FOUND)
-        val ids = FolderTree.subtreeIds(snap.folders.values, id)
-        val notes = snap.notes.values.count { note -> note.folderId != null && note.folderId in ids }
+    private fun summarize(id: NodeId): DeleteSummary {
+        val folders = index.allFolders()
+        if (folders.none { it.id == id }) throw LibraryFailure(FailureReason.NOT_FOUND)
+        val ids = FolderTree.subtreeIds(folders, id)
+        val notes = ids.sumOf { index.notesIn(it).size }
         return DeleteSummary(subfolderCount = ids.size - 1, noteCount = notes)
     }
 
-    private fun <T> reading(block: (Snapshot) -> T): Outcome<T> = guarded { block(load()) }
-
-    private fun <T> writing(block: (Snapshot) -> T): Outcome<T> =
-        try {
-            guarded { block(load()) }
-        } finally {
-            snapshot = null
+    private fun <T> reading(block: () -> T): Outcome<T> =
+        guarded {
+            ensureIndexed()
+            block()
         }
 
-    private fun load(): Snapshot {
-        snapshot?.let { return it }
+    /** Runs a change. The index is marked fresh only when the whole change succeeded. */
+    private fun <T> writing(block: () -> T): Outcome<T> =
+        guarded {
+            ensureIndexed()
+            stalePending = false
+            block().also { index.markFresh() }
+        }
+
+    /**
+     * Makes the index usable. Checks it against the folders on disk once per store instance, and rebuilds it
+     * from the files when it is stale or its folder ids do not match the directories.
+     */
+    private fun ensureIndexed() {
+        if (verified && !index.isStale()) return
         openFormat()
-        val folders = readItems(File(root, FOLDERS_DIR), FOLDER_FILE, ::decodeFolder).associateBy { it.id }
-        val notes = readItems(File(root, NOTES_DIR), NOTE_FILE, ::decodeNote).associateBy { it.id }
-        return Snapshot(folders, notes).also { snapshot = it }
+        if (index.isStale() || !matchesDirectories()) rebuild()
+        verified = true
+    }
+
+    private fun matchesDirectories(): Boolean =
+        directoryNames(File(root, FOLDERS_DIR)) == index.indexedFolderIds().mapTo(HashSet()) { it.value } &&
+            directoryNames(File(root, NOTES_DIR)) == index.indexedNoteIds().mapTo(HashSet()) { it.value }
+
+    private fun directoryNames(dir: File): Set<String> = dir.list().orEmpty().toSet()
+
+    private fun rebuild() {
+        val folders = readItems(File(root, FOLDERS_DIR), FOLDER_FILE, ::decodeFolder)
+        val notes = readItems(File(root, NOTES_DIR), NOTE_FILE, ::decodeNote)
+        index.replaceAll(folders, notes)
+        stalePending = false
     }
 
     private fun openFormat() {
@@ -312,24 +318,37 @@ public class LibraryStore(
                 if (file.isFile) runCatching { decode(file.readText(Charsets.UTF_8)) }.getOrNull() else null
             }
 
-    private fun persistFolder(folder: Folder) =
-        writeAtomically(File(folderDirectory(folder.id), FOLDER_FILE), encodeFolder(folder))
+    /** Marks the index stale before the first file change of an operation. Later changes reuse the mark. */
+    private fun markBeforeChange() {
+        if (!stalePending) {
+            index.markStale()
+            stalePending = true
+        }
+    }
 
-    private fun persistNote(note: Note) = writeAtomically(File(noteDirectory(note.id), NOTE_FILE), encodeNote(note))
+    private fun persistFolder(folder: Folder) {
+        markBeforeChange()
+        writeAtomically(File(folderDirectory(folder.id), FOLDER_FILE), encodeFolder(folder))
+        index.putFolder(folder)
+    }
+
+    private fun persistNote(note: Note) {
+        markBeforeChange()
+        writeAtomically(File(noteDirectory(note.id), NOTE_FILE), encodeNote(note))
+        index.putNote(note)
+    }
 
     private fun folderDirectory(id: NodeId): File = File(root, "$FOLDERS_DIR/${id.value}")
 
     private fun noteDirectory(id: NodeId): File = File(root, "$NOTES_DIR/${id.value}")
 
     private fun deleteDirectory(dir: File) {
+        markBeforeChange()
         if (dir.exists() && !dir.deleteRecursively()) throw IOException("Could not delete directory")
     }
 
-    private fun requireFolder(
-        snap: Snapshot,
-        id: NodeId?,
-    ) {
-        if (id != null && !snap.folders.containsKey(id)) throw LibraryFailure(FailureReason.NOT_FOUND)
+    private fun requireFolder(id: NodeId?) {
+        if (id != null && index.folder(id) == null) throw LibraryFailure(FailureReason.NOT_FOUND)
     }
 
     private fun validName(name: String): String {
@@ -346,12 +365,6 @@ public class LibraryStore(
         const val COPY_SUFFIX = " (copy)"
     }
 }
-
-/** In-memory copy of the library tree. */
-private class Snapshot(
-    val folders: Map<NodeId, Folder>,
-    val notes: Map<NodeId, Note>,
-)
 
 /** Raised inside the store to stop an operation with a known reason. Converted to Outcome.Failure. */
 private class LibraryFailure(

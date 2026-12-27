@@ -42,7 +42,6 @@
     <string name="delete_folder_message">Delete folder "%1$s" and %2$s? This cannot be undone.</string>
     <string name="move_title">Move to</string>
     <string name="move_to_root">Library (top level)</string>
-    <string name="note_open_unavailable">Notes cannot be opened yet. The editor arrives in a later update.</string>
     <string name="not_available_yet">This action is not available in this build.</string>
     <string name="error_name_empty">Enter a name.</string>
     <string name="error_name_too_long">Names can be up to 100 characters.</string>

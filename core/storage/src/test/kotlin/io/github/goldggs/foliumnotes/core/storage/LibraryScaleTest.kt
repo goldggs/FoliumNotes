@@ -26,7 +26,7 @@ class LibraryScaleTest {
     @Test
     fun listsAndSearchesFiveThousandNotesWithinBudget() {
         writeFixture(temp.root)
-        val store = LibraryStore(temp.root, SystemTimeSource)
+        val store = LibraryStore(temp.root, SystemTimeSource, InMemoryLibraryIndex())
 
         val loadStart = System.nanoTime()
         val contents = store.contents(null).valueOrFail()

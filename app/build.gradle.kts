@@ -18,6 +18,11 @@ dependencies {
     implementation(project(":core:designsystem"))
     implementation(project(":core:navigation"))
     implementation(project(":feature:library"))
+    implementation(project(":feature:editor"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
+
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
