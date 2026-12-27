@@ -149,6 +149,28 @@ class LibraryStoreTest {
     }
 
     @Test
+    fun rebuildNeverDeletesSourceFiles() {
+        val first = store()
+        val folder = first.createFolder(null, "History").valueOrFail()
+        first.createNote(folder.id, "Rome").valueOrFail()
+        first.createNote(null, "Loose").valueOrFail()
+        val before = snapshotFiles()
+
+        // A brand-new index is empty, so opening forces a full rebuild from the files.
+        val reopened = store()
+        assertThat(reopened.contents(folder.id).valueOrFail().notes.map { it.title }).containsExactly("Rome")
+        assertThat(reopened.contents(null).valueOrFail().notes.map { it.title }).containsExactly("Loose")
+
+        assertThat(snapshotFiles()).isEqualTo(before)
+    }
+
+    /** Every file under the library root with its exact bytes, so any delete or rewrite shows up. */
+    private fun snapshotFiles(): Map<String, String> =
+        temp.root.walkTopDown()
+            .filter { it.isFile }
+            .associate { it.relativeTo(temp.root).path to it.readText(Charsets.UTF_8) }
+
+    @Test
     fun newerFormatVersionIsRefusedAndFilesKept() {
         temp.root.mkdirs()
         File(temp.root, "format.json").writeText("""{"format":"foliumnotes-library","version":99}""")
