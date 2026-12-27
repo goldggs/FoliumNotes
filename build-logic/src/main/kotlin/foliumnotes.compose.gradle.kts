@@ -1,14 +1,21 @@
+import org.gradle.api.artifacts.VersionCatalogsExtension
+import org.gradle.kotlin.dsl.getByType
+
 plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// Compose BOM and libraries come from the version catalog. Configurations are named as
+// strings because precompiled script plugins do not have accessors for them.
+val catalog = extensions.getByType<VersionCatalogsExtension>().named("libs")
+
 dependencies {
-    implementation(platform(libs.androidx.compose.bom))
-    implementation(libs.androidx.compose.ui)
-    implementation(libs.androidx.compose.ui.graphics)
-    implementation(libs.androidx.compose.material3)
-    implementation(libs.androidx.compose.foundation)
-    implementation(libs.androidx.activity.compose)
-    implementation(libs.androidx.lifecycle.runtime.compose)
-    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    add("implementation", platform(catalog.findLibrary("androidx-compose-bom").get()))
+    add("implementation", catalog.findLibrary("androidx-compose-ui").get())
+    add("implementation", catalog.findLibrary("androidx-compose-ui-graphics").get())
+    add("implementation", catalog.findLibrary("androidx-compose-material3").get())
+    add("implementation", catalog.findLibrary("androidx-compose-foundation").get())
+    add("implementation", catalog.findLibrary("androidx-activity-compose").get())
+    add("implementation", catalog.findLibrary("androidx-lifecycle-runtime-compose").get())
+    add("implementation", catalog.findLibrary("androidx-lifecycle-viewmodel-compose").get())
 }
