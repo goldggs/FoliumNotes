@@ -2,13 +2,18 @@ package io.github.goldggs.foliumnotes.core.model
 
 /** Ordering for library entries. Ties are broken by id so the order is stable. */
 public object LibrarySort {
-
     /** Orders folders by [order]. */
-    public fun folders(folders: List<Folder>, order: SortOrder): List<Folder> =
+    public fun folders(
+        folders: List<Folder>,
+        order: SortOrder,
+    ): List<Folder> =
         folders.sortedWith(comparatorFor(order, { it.name }, { it.created }, { it.modified }, { it.id.value }))
 
     /** Orders notes by [order]. */
-    public fun notes(notes: List<Note>, order: SortOrder): List<Note> =
+    public fun notes(
+        notes: List<Note>,
+        order: SortOrder,
+    ): List<Note> =
         notes.sortedWith(comparatorFor(order, { it.title }, { it.created }, { it.modified }, { it.id.value }))
 
     private fun <T> comparatorFor(

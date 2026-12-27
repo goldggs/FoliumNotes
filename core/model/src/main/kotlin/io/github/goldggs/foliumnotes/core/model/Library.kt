@@ -37,10 +37,16 @@ public data class FolderContents(
 )
 
 /** What deleting a folder removes. [subfolderCount] excludes the folder itself. */
-public data class DeleteSummary(val subfolderCount: Int, val noteCount: Int)
+public data class DeleteSummary(
+    val subfolderCount: Int,
+    val noteCount: Int,
+)
 
 /** Results of a title search. */
-public data class SearchResults(val folders: List<Folder>, val notes: List<Note>)
+public data class SearchResults(
+    val folders: List<Folder>,
+    val notes: List<Note>,
+)
 
 /** Where a search looks. */
 public sealed interface SearchScope {
@@ -48,5 +54,7 @@ public sealed interface SearchScope {
     public data object WholeLibrary : SearchScope
 
     /** Everything inside the folder with [folderId], not including the folder itself. */
-    public data class WithinFolder(val folderId: NodeId) : SearchScope
+    public data class WithinFolder(
+        val folderId: NodeId,
+    ) : SearchScope
 }

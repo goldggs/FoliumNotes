@@ -12,18 +12,18 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 
 class LibraryStoreTest {
-
     @get:Rule
     val temp = TemporaryFolder()
 
     private var clock = 1_000L
     private var counter = 0
 
-    private fun store(root: File = temp.root) = LibraryStore(
-        root = root,
-        time = TimeSource { clock },
-        newId = { "id-${++counter}" },
-    )
+    private fun store(root: File = temp.root) =
+        LibraryStore(
+            root = root,
+            time = TimeSource { clock },
+            newId = { "id-${++counter}" },
+        )
 
     private fun <T> Outcome<T>.valueOrFail(): T {
         check(this is Outcome.Success) { "Expected success but was $this" }

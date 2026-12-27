@@ -4,16 +4,18 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
 class FolderTreeTest {
+    private fun folder(
+        id: String,
+        parent: String?,
+    ) = Folder(NodeId(id), parent?.let { NodeId(it) }, id, 0L, 0L)
 
-    private fun folder(id: String, parent: String?) =
-        Folder(NodeId(id), parent?.let { NodeId(it) }, id, 0L, 0L)
-
-    private val folders = listOf(
-        folder("root", null),
-        folder("child", "root"),
-        folder("grandchild", "child"),
-        folder("sibling", "root"),
-    )
+    private val folders =
+        listOf(
+            folder("root", null),
+            folder("child", "root"),
+            folder("grandchild", "child"),
+            folder("sibling", "root"),
+        )
 
     @Test
     fun subtreeIncludesRootAndAllDescendants() {
@@ -24,7 +26,8 @@ class FolderTreeTest {
     @Test
     fun pathRunsFromRootToTarget() {
         assertThat(FolderTree.path(folders, NodeId("grandchild")).map { it.id.value })
-            .containsExactly("root", "child", "grandchild").inOrder()
+            .containsExactly("root", "child", "grandchild")
+            .inOrder()
     }
 
     @Test

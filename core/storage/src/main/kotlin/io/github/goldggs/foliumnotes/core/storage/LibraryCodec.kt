@@ -1,8 +1,8 @@
 package io.github.goldggs.foliumnotes.core.storage
 
 import io.github.goldggs.foliumnotes.core.model.Folder
-import io.github.goldggs.foliumnotes.core.model.Note
 import io.github.goldggs.foliumnotes.core.model.NodeId
+import io.github.goldggs.foliumnotes.core.model.Note
 import io.github.goldggs.foliumnotes.core.model.NoteKind
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -25,13 +25,15 @@ internal const val LIBRARY_FORMAT_NAME: String = "foliumnotes-library"
 private val json = Json { ignoreUnknownKeys = true }
 
 /** Thrown when a file was written by a newer app. The file is skipped, never deleted. */
-internal class UnsupportedVersionException(version: Int) :
-    IllegalArgumentException("Format version $version is newer than $LIBRARY_FORMAT_VERSION")
+internal class UnsupportedVersionException(
+    version: Int,
+) : IllegalArgumentException("Format version $version is newer than $LIBRARY_FORMAT_VERSION")
 
-internal fun encodeFormat(): String = buildJsonObject {
-    put("format", LIBRARY_FORMAT_NAME)
-    put("version", LIBRARY_FORMAT_VERSION)
-}.toString()
+internal fun encodeFormat(): String =
+    buildJsonObject {
+        put("format", LIBRARY_FORMAT_NAME)
+        put("version", LIBRARY_FORMAT_VERSION)
+    }.toString()
 
 /** Reads the version from format.json. Throws IllegalArgumentException when the file is not valid. */
 internal fun decodeFormatVersion(text: String): Int {
@@ -40,14 +42,15 @@ internal fun decodeFormatVersion(text: String): Int {
     return obj.field("version").int
 }
 
-internal fun encodeFolder(folder: Folder): String = buildJsonObject {
-    put("version", LIBRARY_FORMAT_VERSION)
-    put("id", folder.id.value)
-    put("parentId", folder.parentId?.let { JsonPrimitive(it.value) } ?: JsonNull)
-    put("name", folder.name)
-    put("created", folder.created)
-    put("modified", folder.modified)
-}.toString()
+internal fun encodeFolder(folder: Folder): String =
+    buildJsonObject {
+        put("version", LIBRARY_FORMAT_VERSION)
+        put("id", folder.id.value)
+        put("parentId", folder.parentId?.let { JsonPrimitive(it.value) } ?: JsonNull)
+        put("name", folder.name)
+        put("created", folder.created)
+        put("modified", folder.modified)
+    }.toString()
 
 internal fun decodeFolder(text: String): Folder {
     val obj = checkedObject(text)
@@ -60,15 +63,16 @@ internal fun decodeFolder(text: String): Folder {
     )
 }
 
-internal fun encodeNote(note: Note): String = buildJsonObject {
-    put("version", LIBRARY_FORMAT_VERSION)
-    put("id", note.id.value)
-    put("folderId", note.folderId?.let { JsonPrimitive(it.value) } ?: JsonNull)
-    put("title", note.title)
-    put("kind", note.kind.name)
-    put("created", note.created)
-    put("modified", note.modified)
-}.toString()
+internal fun encodeNote(note: Note): String =
+    buildJsonObject {
+        put("version", LIBRARY_FORMAT_VERSION)
+        put("id", note.id.value)
+        put("folderId", note.folderId?.let { JsonPrimitive(it.value) } ?: JsonNull)
+        put("title", note.title)
+        put("kind", note.kind.name)
+        put("created", note.created)
+        put("modified", note.modified)
+    }.toString()
 
 internal fun decodeNote(text: String): Note {
     val obj = checkedObject(text)

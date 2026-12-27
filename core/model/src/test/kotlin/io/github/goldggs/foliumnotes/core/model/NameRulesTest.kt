@@ -4,7 +4,6 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
 class NameRulesTest {
-
     @Test
     fun blankNamesAreEmpty() {
         assertThat(NameRules.problemWith("")).isEqualTo(NameProblem.EMPTY)
