@@ -29,17 +29,16 @@ class LibraryScaleTest {
         val store = LibraryStore(temp.root, SystemTimeSource)
 
         val loadStart = System.nanoTime()
-        val first = store.contents(null)
+        val contents = store.contents(null).valueOrFail()
         val loadMillis = (System.nanoTime() - loadStart) / 1_000_000
-        assertThat(first).isInstanceOf(Outcome.Success::class.java)
-        assertThat((first as Outcome.Success).value.notes).hasSize(noteCount)
+        assertThat(contents.notes).hasSize(noteCount)
 
+        // Titles are "Topic $i lecture notes". Case-insensitive "topic 42" matches i = 42,
+        // 420 to 429, and 4200 to 4299: 1 + 10 + 100 = 111 notes.
         val searchStart = System.nanoTime()
-        val result = store.search("topic 42", SearchScope.WholeLibrary) as Outcome.Success
+        val results = store.search("topic 42", SearchScope.WholeLibrary).valueOrFail()
         val searchMillis = (System.nanoTime() - searchStart) / 1_000_000
-
-        // "topic 42" matches topic 42, 420 to 429, and 4200 to 4299 when titles use the pattern below.
-        assertThat(result.value.notes).isNotEmpty()
+        assertThat(results.notes).hasSize(111)
 
         val warmStart = System.nanoTime()
         store.contents(null)
@@ -50,11 +49,15 @@ class LibraryScaleTest {
         assertThat(warmMillis).isLessThan(1_000L)
     }
 
+    private fun <T> Outcome<T>.valueOrFail(): T {
+        check(this is Outcome.Success) { "Expected success but was $this" }
+        return value
+    }
+
     private fun writeFixture(root: File) {
-        File(root, "format.json").apply {
-            parentFile.mkdirs()
-            writeText(encodeFormat())
-        }
+        root.mkdirs()
+        File(root, "format.json").writeText(encodeFormat())
+        File(root, "folders").mkdirs()
         val now = 1_700_000_000_000L
         for (i in 0 until noteCount) {
             val note =
@@ -70,6 +73,5 @@ class LibraryScaleTest {
             dir.mkdirs()
             File(dir, "note.json").writeText(encodeNote(note))
         }
-        File(root, "folders").mkdirs()
     }
 }
