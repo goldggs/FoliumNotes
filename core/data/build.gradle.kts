@@ -14,4 +14,5 @@ dependencies {
     implementation(project(":core:storage"))
     implementation(project(":core:common"))
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.androidx.core.ktx)
 }

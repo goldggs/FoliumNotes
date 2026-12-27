@@ -1,6 +1,7 @@
 package io.github.goldggs.foliumnotes.core.data
 
 import android.content.Context
+import androidx.core.content.edit
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.goldggs.foliumnotes.core.model.SortOrder
 import io.github.goldggs.foliumnotes.core.model.ViewMode
@@ -32,13 +33,13 @@ public class SharedLibraryPreferences
         override fun viewMode(): ViewMode = readEnum(KEY_VIEW_MODE, ViewMode.LIST)
 
         override fun setViewMode(mode: ViewMode) {
-            prefs.edit().putString(KEY_VIEW_MODE, mode.name).apply()
+            prefs.edit { putString(KEY_VIEW_MODE, mode.name) }
         }
 
         override fun sortOrder(): SortOrder = readEnum(KEY_SORT, SortOrder.NAME)
 
         override fun setSortOrder(order: SortOrder) {
-            prefs.edit().putString(KEY_SORT, order.name).apply()
+            prefs.edit { putString(KEY_SORT, order.name) }
         }
 
         private inline fun <reified T : Enum<T>> readEnum(
