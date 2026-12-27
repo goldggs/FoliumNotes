@@ -30,6 +30,7 @@
         <!-- Room's invalidation service is for multi-process use, which this app never enables. Background services are not allowed (spec 12). -->
         <service
             android:name="androidx.room.MultiInstanceInvalidationService"
-            tools:node="remove" />
+            tools:node="remove"
+            tools:ignore="MissingClass" />  <!-- Lint reads the element before the merge removes it. -->
     </application>
 </manifest>
