@@ -23,6 +23,7 @@ import java.util.UUID
  * of the tree and drops it after every write. It never deletes a file it does not own, and a file it cannot
  * read is skipped, not removed.
  */
+@Suppress("TooManyFunctions") // One class owns every library write so the rules stay in one place (see DECISIONS).
 public class LibraryStore(
     private val root: File,
     private val time: TimeSource,
@@ -99,7 +100,9 @@ public class LibraryStore(
     public fun moveFolder(id: NodeId, parentId: NodeId?): Outcome<Folder> = writing { snap ->
         val folder = snap.folders[id] ?: throw LibraryFailure(FailureReason.NOT_FOUND)
         requireFolder(snap, parentId)
-        if (FolderTree.isInvalidMove(snap.folders.values, id, parentId)) throw LibraryFailure(FailureReason.INVALID_MOVE)
+        if (FolderTree.isInvalidMove(snap.folders.values, id, parentId)) {
+            throw LibraryFailure(FailureReason.INVALID_MOVE)
+        }
         val siblings = snap.folders.values.filter { it.parentId == parentId && it.id != id }.map { it.name }
         val updated = folder.copy(
             parentId = parentId,
@@ -282,6 +285,7 @@ private class Snapshot(val folders: Map<NodeId, Folder>, val notes: Map<NodeId, 
 /** Raised inside the store to stop an operation with a known reason. Converted to Outcome.Failure. */
 private class LibraryFailure(val reason: FailureReason) : RuntimeException(reason.name)
 
+@Suppress("SwallowedException") // Raw exception text is never shown to users (spec 11); only the category is kept.
 private inline fun <T> guarded(block: () -> T): Outcome<T> = try {
     Outcome.Success(block())
 } catch (failure: LibraryFailure) {

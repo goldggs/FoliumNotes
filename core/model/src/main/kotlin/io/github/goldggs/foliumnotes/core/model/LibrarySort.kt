@@ -22,8 +22,10 @@ public object LibrarySort {
         val byId = Comparator<T> { a, b -> id(a).compareTo(id(b)) }
         return when (order) {
             SortOrder.NAME -> byName.then(byId)
-            SortOrder.DATE_CREATED -> Comparator<T> { a, b -> created(b).compareTo(created(a)) }.then(byName).then(byId)
-            SortOrder.DATE_MODIFIED -> Comparator<T> { a, b -> modified(b).compareTo(modified(a)) }.then(byName).then(byId)
+            SortOrder.DATE_CREATED ->
+                Comparator<T> { a, b -> created(b).compareTo(created(a)) }.then(byName).then(byId)
+            SortOrder.DATE_MODIFIED ->
+                Comparator<T> { a, b -> modified(b).compareTo(modified(a)) }.then(byName).then(byId)
         }
     }
 }

@@ -9,11 +9,12 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.content
 import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.longOrNull
+import kotlinx.serialization.json.long
 
 /** Current version of every JSON file in the library (spec 7.1). */
 internal const val LIBRARY_FORMAT_VERSION: Int = 1
@@ -35,8 +36,8 @@ internal fun encodeFormat(): String = buildJsonObject {
 /** Reads the version from format.json. Throws IllegalArgumentException when the file is not valid. */
 internal fun decodeFormatVersion(text: String): Int {
     val obj = json.parseToJsonElement(text).jsonObject
-    if (obj.optionalString("format") != LIBRARY_FORMAT_NAME) throw IllegalArgumentException("Not a library")
-    return obj.requireInt("version")
+    require(obj.optionalString("format") == LIBRARY_FORMAT_NAME) { "Not a library" }
+    return obj.field("version").int
 }
 
 internal fun encodeFolder(folder: Folder): String = buildJsonObject {
@@ -51,11 +52,11 @@ internal fun encodeFolder(folder: Folder): String = buildJsonObject {
 internal fun decodeFolder(text: String): Folder {
     val obj = checkedObject(text)
     return Folder(
-        id = NodeId(obj.requireString("id")),
+        id = NodeId(obj.field("id").content),
         parentId = obj.optionalString("parentId")?.let { NodeId(it) },
-        name = obj.requireString("name"),
-        created = obj.requireLong("created"),
-        modified = obj.requireLong("modified"),
+        name = obj.field("name").content,
+        created = obj.field("created").long,
+        modified = obj.field("modified").long,
     )
 }
 
@@ -72,18 +73,18 @@ internal fun encodeNote(note: Note): String = buildJsonObject {
 internal fun decodeNote(text: String): Note {
     val obj = checkedObject(text)
     return Note(
-        id = NodeId(obj.requireString("id")),
+        id = NodeId(obj.field("id").content),
         folderId = obj.optionalString("folderId")?.let { NodeId(it) },
-        title = obj.requireString("title"),
-        kind = NoteKind.valueOf(obj.requireString("kind")),
-        created = obj.requireLong("created"),
-        modified = obj.requireLong("modified"),
+        title = obj.field("title").content,
+        kind = NoteKind.valueOf(obj.field("kind").content),
+        created = obj.field("created").long,
+        modified = obj.field("modified").long,
     )
 }
 
 private fun checkedObject(text: String): JsonObject {
     val obj = json.parseToJsonElement(text).jsonObject
-    val version = obj.requireInt("version")
+    val version = obj.field("version").int
     if (version > LIBRARY_FORMAT_VERSION) throw UnsupportedVersionException(version)
     return obj
 }
@@ -91,11 +92,6 @@ private fun checkedObject(text: String): JsonObject {
 private fun JsonObject.optionalString(key: String): String? =
     this[key]?.takeUnless { it is JsonNull }?.jsonPrimitive?.contentOrNull
 
-private fun JsonObject.requireString(key: String): String =
-    optionalString(key) ?: throw IllegalArgumentException("Missing $key")
-
-private fun JsonObject.requireLong(key: String): Long =
-    this[key]?.jsonPrimitive?.longOrNull ?: throw IllegalArgumentException("Missing $key")
-
-private fun JsonObject.requireInt(key: String): Int =
-    this[key]?.jsonPrimitive?.intOrNull ?: throw IllegalArgumentException("Missing $key")
+/** Required field. A missing or non-primitive value raises IllegalArgumentException. */
+private fun JsonObject.field(key: String): JsonPrimitive =
+    (this[key] as? JsonPrimitive) ?: throw IllegalArgumentException("Missing $key")

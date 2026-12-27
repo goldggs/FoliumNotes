@@ -69,3 +69,10 @@ Entries are added as work proceeds. Newest entries go at the bottom of their sec
 | D35 | Release secrets are named `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` | Continuation prompt D-E. Applied in release.yml and RELEASING.md. |
 | D36 | Signing dry run runs on every pull request and push, with a key generated and deleted inside the job | Proves the signing path without touching the real key (continuation Phase 0). It never publishes. |
 | D37 | KV namespace ID for the rate limiter is committed in relay/wrangler.toml | Continuation D-G. The ID is an identifier, not a secret. |
+
+## Continuation run, Phase 1
+
+| # | Decision | Reason |
+|---|---|---|
+| D38 | `LibraryStore` carries `@Suppress("TooManyFunctions")` | It is the only write path for the file-backed library, so the rules (naming, moves, deletes, duplicates) stay in one place. Splitting it would spread the invariants across classes. |
+| D39 | `guarded()` in `LibraryStore` carries `@Suppress("SwallowedException")` | Raw exception text is never shown to users (spec section 11). Only a category (`FailureReason`) is kept, so the exception is deliberately not forwarded. |
