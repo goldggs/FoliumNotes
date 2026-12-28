@@ -1,8 +1,16 @@
 package io.github.goldggs.foliumnotes.feature.editor
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateRotation
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -11,176 +19,315 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.calculateCentroid
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChanged
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntSize
 import io.github.goldggs.foliumnotes.core.ink.InkPoint
 import io.github.goldggs.foliumnotes.core.ink.InkStroke
+import io.github.goldggs.foliumnotes.core.ink.PageGeometry
 import io.github.goldggs.foliumnotes.core.ink.PageTemplate
 import io.github.goldggs.foliumnotes.core.ink.PenType
+import io.github.goldggs.foliumnotes.core.ink.Ruler
+import io.github.goldggs.foliumnotes.core.ink.StrokeEdits
+import kotlin.math.PI
 
 /** Test tag on the drawing surface. UI tests find the canvas by it. */
 const val INK_CANVAS_TAG: String = "ink_canvas"
 
-private const val PEN_WIDTH_PX: Float = 4f
-private const val FULL_PRESSURE: Float = 1f
-private const val TEMPLATE_STEP_PX: Float = 32f
-private const val TEMPLATE_LINE_PX: Float = 1f
-private const val TEMPLATE_DOT_RADIUS_PX: Float = 1.5f
-private const val TEMPLATE_ARGB: Long = 0x33000000L
+/** Semantics text for the stroke count on the page. UI tests read the count from it. */
+fun inkCountDescription(count: Int): String = "ink strokes $count"
+
+private val SURROUND_COLOR = Color(0xFFE4E4E4)
+private const val SNAP_PAGE_MM: Float = 3f
+private const val RULER_GRAB_MM: Float = 6f
+private const val SELECTION_SLOP_UNITS: Float = 4f
+private const val RADIANS_PER_DEGREE: Float = (PI / 180.0).toFloat()
+
+/** A request to fit the page. [nonce] makes repeated requests distinct. */
+internal data class ZoomRequest(
+    val fitPage: Boolean,
+    val nonce: Long = System.nanoTime(),
+)
+
+/** Everything the canvas draws and how it treats input. Strokes and ruler are in page units. */
+internal data class InkCanvasInput(
+    val strokes: List<InkStroke>,
+    val template: PageTemplate,
+    val selection: Set<Int>,
+    val tool: InkTool,
+    val pen: PenType,
+    val strokeWidth: Float,
+    val colorArgb: Int,
+    val pressureEnabled: Boolean,
+    val ruler: Ruler,
+)
+
+/** Calls the canvas makes when input ends. Each one is a single step for the view model. */
+internal data class InkCanvasActions(
+    val onStroke: (InkStroke) -> Unit,
+    val onErase: (Float, Float) -> Unit,
+    val onGestureEnd: () -> Unit,
+    val onLasso: (List<Pair<Float, Float>>) -> Unit,
+    val onMoveSelection: (Float, Float) -> Unit,
+    val onRuler: (Ruler) -> Unit,
+)
 
 /**
- * The drawing surface for one page. The pen adds a stroke on finger up. The eraser removes strokes under
- * the finger and reports the end of the gesture so the whole erase is one undo step.
+ * The drawing surface for one page. A stylus, eraser tip, or mouse does the work of the current tool. A finger
+ * pans and pinches; it never draws, so a resting palm does nothing. Touch that starts while a pen gesture is
+ * running waits until the pen lifts, so it is ignored (palm rejection).
  */
-@Suppress("LongParameterList") // The canvas takes its drawing state, its tool, and three gesture callbacks.
 @Composable
-fun InkCanvas(
-    strokes: List<InkStroke>,
-    template: PageTemplate,
-    tool: InkTool,
-    pen: PenType,
-    colorArgb: Int,
-    onStroke: (InkStroke) -> Unit,
-    onEraseAt: (Float, Float) -> Unit,
-    onEraseEnd: () -> Unit,
+internal fun InkCanvas(
+    input: InkCanvasInput,
+    actions: InkCanvasActions,
+    zoomRequest: ZoomRequest?,
     modifier: Modifier = Modifier,
 ) {
-    var live by remember { mutableStateOf<List<InkPoint>>(emptyList()) }
-    val currentStroke by rememberUpdatedState(onStroke)
-    val currentErase by rememberUpdatedState(onEraseAt)
-    val currentEraseEnd by rememberUpdatedState(onEraseEnd)
+    val view: MutableState<CanvasTransform?> = remember { mutableStateOf(null) }
+    val viewSize: MutableState<IntSize> = remember { mutableStateOf(IntSize.Zero) }
+    val live: MutableState<List<InkPoint>> = remember { mutableStateOf(emptyList()) }
+    val lasso: MutableState<List<Pair<Float, Float>>> = remember { mutableStateOf(emptyList()) }
+    val currentInput: State<InkCanvasInput> = rememberUpdatedState(input)
+    val currentActions: State<InkCanvasActions> = rememberUpdatedState(actions)
+    val gestures = remember { CanvasGestures(view, viewSize, live, lasso, currentInput, currentActions) }
+
+    LaunchedEffect(zoomRequest) {
+        val request = zoomRequest ?: return@LaunchedEffect
+        val width = viewSize.value.width.toFloat()
+        val height = viewSize.value.height.toFloat()
+        if (width <= 0f) return@LaunchedEffect
+        view.value = if (request.fitPage) CanvasTransform.fitPage(width, height) else CanvasTransform.fitWidth(width)
+    }
 
     Canvas(
         modifier =
             modifier
-                .testTag(INK_CANVAS_TAG)
-                .pointerInput(tool, pen, colorArgb) {
-                    var firstUptime: Long? = null
-                    detectDragGestures(
-                        onDragStart = { offset ->
-                            firstUptime = null
-                            when (tool) {
-                                InkTool.PEN -> live = listOf(InkPoint(offset.x, offset.y, FULL_PRESSURE, 0L))
-                                InkTool.ERASER -> currentErase(offset.x, offset.y)
-                            }
-                        },
-                        onDrag = { change, _ ->
-                            val position = change.position
-                            when (tool) {
-                                InkTool.PEN -> {
-                                    val origin = firstUptime ?: change.uptimeMillis.also { firstUptime = it }
-                                    val point =
-                                        InkPoint(
-                                            position.x,
-                                            position.y,
-                                            change.pressure,
-                                            change.uptimeMillis - origin,
-                                        )
-                                    live = live + point
-                                }
-                                InkTool.ERASER -> currentErase(position.x, position.y)
-                            }
-                        },
-                        onDragEnd = {
-                            finishGesture(tool, pen, colorArgb, live, currentStroke, currentEraseEnd)
-                            live = emptyList()
-                        },
-                        onDragCancel = {
-                            finishGesture(tool, pen, colorArgb, live, currentStroke, currentEraseEnd)
-                            live = emptyList()
-                        },
-                    )
+                .onSizeChanged { size ->
+                    viewSize.value = size
+                    if (view.value == null && size.width > 0) {
+                        view.value = CanvasTransform.fitWidth(size.width.toFloat())
+                    }
+                }.testTag(INK_CANVAS_TAG)
+                .semantics { contentDescription = inkCountDescription(input.strokes.size) }
+                .pointerInput(Unit) {
+                    detectTapGestures(onDoubleTap = { gestures.fitWidth() })
+                }.pointerInput(Unit) {
+                    awaitEachGesture { with(gestures) { onGesture() } }
                 },
     ) {
-        drawRect(Color.White)
-        drawTemplate(template)
-        strokes.forEach { drawInk(it) }
-        if (live.isNotEmpty()) {
-            drawInk(InkStroke(pen.id, colorArgb, PEN_WIDTH_PX, live))
-        }
-    }
-}
-
-private fun finishGesture(
-    tool: InkTool,
-    pen: PenType,
-    colorArgb: Int,
-    points: List<InkPoint>,
-    onStroke: (InkStroke) -> Unit,
-    onEraseEnd: () -> Unit,
-) {
-    when (tool) {
-        InkTool.PEN ->
-            if (points.isNotEmpty()) {
-                onStroke(InkStroke(pen.id, colorArgb, PEN_WIDTH_PX, points))
+        drawRect(SURROUND_COLOR)
+        val v = view.value ?: return@Canvas
+        val current = currentInput.value
+        withTransform({
+            translate(v.offsetX, v.offsetY)
+            scale(v.scale, v.scale, Offset.Zero)
+        }) {
+            drawPageContent(current.strokes, current.template, current.pressureEnabled)
+            drawSelectionBox(current.strokes, current.selection)
+            if (live.value.isNotEmpty()) {
+                drawInkStroke(
+                    InkStroke(current.pen.id, current.colorArgb, current.strokeWidth, live.value),
+                    current.pressureEnabled,
+                )
             }
-        InkTool.ERASER -> onEraseEnd()
-    }
-}
-
-/** Paper pattern under the ink. Spacing is in canvas pixels until page units land with zoom. */
-private fun DrawScope.drawTemplate(template: PageTemplate) {
-    val lineColor = Color(TEMPLATE_ARGB)
-    when (template) {
-        PageTemplate.BLANK -> Unit
-        PageTemplate.LINED -> drawRows(lineColor)
-        PageTemplate.GRID -> {
-            drawRows(lineColor)
-            drawColumns(lineColor)
+            drawLasso(lasso.value)
+            if (current.ruler.visible) drawRuler(current.ruler)
         }
-        PageTemplate.DOTTED -> drawDots(lineColor)
     }
 }
 
-private fun DrawScope.drawRows(color: Color) {
-    var y = TEMPLATE_STEP_PX
-    while (y < size.height) {
-        drawLine(color, Offset(0f, y), Offset(size.width, y), strokeWidth = TEMPLATE_LINE_PX)
-        y += TEMPLATE_STEP_PX
+/** Gesture handling. Lives outside the composable so the pointer coroutine always reads the latest state. */
+@Suppress("TooManyFunctions") // Each function is one gesture kind; they share the same state.
+private class CanvasGestures(
+    private val view: MutableState<CanvasTransform?>,
+    private val viewSize: MutableState<IntSize>,
+    private val live: MutableState<List<InkPoint>>,
+    private val lasso: MutableState<List<Pair<Float, Float>>>,
+    private val input: State<InkCanvasInput>,
+    private val actions: State<InkCanvasActions>,
+) {
+    fun fitWidth() {
+        val width = viewSize.value.width.toFloat()
+        if (width > 0f) view.value = CanvasTransform.fitWidth(width)
     }
-}
 
-private fun DrawScope.drawColumns(color: Color) {
-    var x = TEMPLATE_STEP_PX
-    while (x < size.width) {
-        drawLine(color, Offset(x, 0f), Offset(x, size.height), strokeWidth = TEMPLATE_LINE_PX)
-        x += TEMPLATE_STEP_PX
-    }
-}
-
-private fun DrawScope.drawDots(color: Color) {
-    var y = TEMPLATE_STEP_PX
-    while (y < size.height) {
-        var x = TEMPLATE_STEP_PX
-        while (x < size.width) {
-            drawCircle(color, TEMPLATE_DOT_RADIUS_PX, Offset(x, y))
-            x += TEMPLATE_STEP_PX
+    suspend fun AwaitPointerEventScope.onGesture() {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        val v = view.value ?: return
+        if (down.type == PointerType.Touch) {
+            moveView(down, v)
+        } else {
+            draw(down, v)
         }
-        y += TEMPLATE_STEP_PX
     }
-}
 
-private fun DrawScope.drawInk(stroke: InkStroke) {
-    val points = stroke.points
-    if (points.isEmpty()) return
-    val color = Color(stroke.colorArgb)
-    if (points.size == 1) {
-        drawCircle(color = color, radius = stroke.width / 2f, center = Offset(points[0].x, points[0].y))
-        return
-    }
-    val path =
-        Path().apply {
-            moveTo(points[0].x, points[0].y)
-            for (i in 1 until points.size) lineTo(points[i].x, points[i].y)
+    private suspend fun AwaitPointerEventScope.draw(
+        down: PointerInputChange,
+        v: CanvasTransform,
+    ) {
+        when (input.value.tool) {
+            InkTool.PEN -> penStroke(down, v)
+            InkTool.STROKE_ERASER, InkTool.PIXEL_ERASER -> erase(down, v)
+            InkTool.LASSO -> lassoOrMove(down, v)
+            InkTool.RULER -> moveRuler(down, v)
         }
-    drawPath(
-        path = path,
-        color = color,
-        style = Stroke(width = stroke.width, cap = StrokeCap.Round, join = StrokeJoin.Round),
-    )
+    }
+
+    private suspend fun AwaitPointerEventScope.penStroke(
+        down: PointerInputChange,
+        v: CanvasTransform,
+    ) {
+        val origin = down.uptimeMillis
+        val points = mutableListOf<InkPoint>()
+
+        fun add(change: PointerInputChange) {
+            val p = snapped(v, change.position)
+            points += InkPoint(p.x, p.y, drawingPressure(change.pressure), change.uptimeMillis - origin)
+            live.value = points.toList()
+        }
+        add(down)
+        trackPointer(down) { add(it) }
+        live.value = emptyList()
+        val i = input.value
+        if (points.isNotEmpty()) {
+            actions.value.onStroke(InkStroke(i.pen.id, i.colorArgb, i.strokeWidth, points.toList()))
+        }
+    }
+
+    private suspend fun AwaitPointerEventScope.erase(
+        down: PointerInputChange,
+        v: CanvasTransform,
+    ) {
+        fun eraseAt(change: PointerInputChange) {
+            actions.value.onErase(v.pageX(change.position.x), v.pageY(change.position.y))
+        }
+        eraseAt(down)
+        trackPointer(down) { eraseAt(it) }
+        actions.value.onGestureEnd()
+    }
+
+    private suspend fun AwaitPointerEventScope.lassoOrMove(
+        down: PointerInputChange,
+        v: CanvasTransform,
+    ) {
+        val i = input.value
+        val start = pageOf(v, down.position)
+        val bounds = StrokeEdits.bounds(i.strokes, i.selection)
+        if (bounds != null && bounds.contains(start.x, start.y, SELECTION_SLOP_UNITS)) {
+            moveSelection(down, v, start)
+            return
+        }
+        val points = mutableListOf(start.x to start.y)
+        lasso.value = points.toList()
+        trackPointer(down) { change ->
+            val p = pageOf(v, change.position)
+            points += p.x to p.y
+            lasso.value = points.toList()
+        }
+        lasso.value = emptyList()
+        actions.value.onLasso(points.toList())
+    }
+
+    private suspend fun AwaitPointerEventScope.moveSelection(
+        down: PointerInputChange,
+        v: CanvasTransform,
+        start: Offset,
+    ) {
+        trackPointer(down) { change ->
+            val p = pageOf(v, change.position)
+            actions.value.onMoveSelection(p.x - start.x, p.y - start.y)
+        }
+        actions.value.onGestureEnd()
+    }
+
+    private suspend fun AwaitPointerEventScope.moveRuler(
+        down: PointerInputChange,
+        v: CanvasTransform,
+    ) {
+        val ruler = input.value.ruler
+        val start = pageOf(v, down.position)
+        val grab = RULER_GRAB_MM * PageGeometry.UNITS_PER_MM
+        if (!ruler.visible || !ruler.contains(start.x, start.y, grab)) return
+        trackPointer(down) { change ->
+            val p = pageOf(v, change.position)
+            actions.value.onRuler(ruler.moved(p.x - start.x, p.y - start.y))
+        }
+    }
+
+    /** Finger input: one finger pans, two pinch and pan. Turns the ruler instead when the ruler is grabbed. */
+    private suspend fun AwaitPointerEventScope.moveView(
+        down: PointerInputChange,
+        start: CanvasTransform,
+    ) {
+        val ruler = input.value.ruler
+        val grabsRuler =
+            input.value.tool == InkTool.RULER &&
+                ruler.visible &&
+                ruler.contains(
+                    start.pageX(down.position.x),
+                    start.pageY(down.position.y),
+                    RULER_GRAB_MM * PageGeometry.UNITS_PER_MM,
+                )
+        var v = start
+        var r = ruler
+        val width = viewSize.value.width.toFloat()
+        val height = viewSize.value.height.toFloat()
+        val (minScale, maxScale) = v.limitsFor(width, height)
+        while (true) {
+            val event = awaitPointerEvent()
+            if (event.changes.none { it.pressed }) break
+            val centroid = event.calculateCentroid()
+            if (grabsRuler) {
+                val pan = event.calculatePan()
+                r = r.moved(pan.x / v.scale, pan.y / v.scale).rotated(event.calculateRotation() * RADIANS_PER_DEGREE)
+                actions.value.onRuler(r)
+            } else if (centroid.isSpecified) {
+                val pan = event.calculatePan()
+                v = v.zoomAt(event.calculateZoom(), centroid.x, centroid.y, minScale, maxScale).panBy(pan.x, pan.y)
+                view.value = v
+            }
+            event.changes.forEach { it.consume() }
+        }
+    }
+
+    /** Follows one pointer until it lifts. Other pointers are ignored, which is how a resting palm is rejected. */
+    private suspend fun AwaitPointerEventScope.trackPointer(
+        down: PointerInputChange,
+        onMove: (PointerInputChange) -> Unit,
+    ) {
+        while (true) {
+            val event = awaitPointerEvent()
+            val change = event.changes.firstOrNull { it.id == down.id } ?: return
+            change.consume()
+            if (!change.pressed) return
+            if (change.positionChanged()) onMove(change)
+        }
+    }
+
+    private fun pageOf(
+        v: CanvasTransform,
+        position: Offset,
+    ): Offset = Offset(v.pageX(position.x), v.pageY(position.y))
+
+    /** The page point, pulled onto the ruler edge when the ruler is shown and the point is close to it. */
+    private fun snapped(
+        v: CanvasTransform,
+        position: Offset,
+    ): Offset {
+        val p = pageOf(v, position)
+        val ruler = input.value.ruler
+        if (!ruler.visible) return p
+        val (x, y) = ruler.snap(p.x, p.y, SNAP_PAGE_MM * PageGeometry.UNITS_PER_MM)
+        return Offset(x, y)
+    }
 }

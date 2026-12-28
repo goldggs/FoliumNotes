@@ -1,0 +1,63 @@
+package io.github.goldggs.foliumnotes
+
+import android.content.Context
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.ComposeTestRule
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNode
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.waitUntilAtLeastOneExists
+import androidx.compose.ui.test.waitUntilExactlyOneExists
+import io.github.goldggs.foliumnotes.feature.editor.INK_CANVAS_TAG
+import io.github.goldggs.foliumnotes.feature.editor.inkCountDescription
+import io.github.goldggs.foliumnotes.feature.library.R
+
+/** How long the editor may take to read its first page on a slow emulator. */
+const val PAGE_LOAD_TIMEOUT_MS: Long = 10_000L
+
+/** Creates a note called [title] from the library, then opens it. Ends with the canvas on screen. */
+fun ComposeTestRule.createNoteAndOpen(
+    context: Context,
+    title: String,
+) {
+    waitUntilAtLeastOneExists(hasText(context.getString(R.string.action_new_note)))
+    onAllNodesWithText(context.getString(R.string.action_new_note)).onFirst().performClick()
+    onNode(hasSetTextAction()).performTextInput(title)
+    onAllNodesWithText(context.getString(R.string.action_save)).onFirst().performClick()
+    waitUntilAtLeastOneExists(hasText(title))
+    onAllNodesWithText(title).onFirst().performClick()
+    waitUntilExactlyOneExists(hasTestTag(INK_CANVAS_TAG), timeoutMillis = PAGE_LOAD_TIMEOUT_MS)
+}
+
+/** Draws one pen stroke with the mouse, which the canvas treats as a pen. Positions are relative to the canvas. */
+fun ComposeTestRule.mouseStroke(
+    from: Offset,
+    to: Offset,
+) {
+    onNodeWithTag(INK_CANVAS_TAG).performMouseInput {
+        moveTo(from)
+        press()
+        moveTo(to)
+        release()
+    }
+}
+
+/** Checks how many strokes the canvas reports. */
+fun ComposeTestRule.assertInkCount(count: Int) {
+    onNodeWithTag(INK_CANVAS_TAG).assert(hasContentDescription(inkCountDescription(count)))
+}
+
+/** True when the library list or the editor canvas is on screen. */
+fun ComposeTestRule.libraryOrEditorShown(title: String): Boolean =
+    onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty() ||
+        onAllNodesWithTag(INK_CANVAS_TAG).fetchSemanticsNodes().isNotEmpty()

@@ -1,6 +1,9 @@
+@file:Suppress("TooManyFunctions") // The editor is many small composables; each is one control or one row.
+
 package io.github.goldggs.foliumnotes.feature.editor
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -11,9 +14,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -23,21 +29,23 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,18 +55,26 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Alignment.Companion.CenterVertically
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.goldggs.foliumnotes.core.ink.InkPage
+import io.github.goldggs.foliumnotes.core.ink.PageGeometry
 import io.github.goldggs.foliumnotes.core.ink.PageTemplate
 import io.github.goldggs.foliumnotes.core.ink.PenType
 import io.github.goldggs.foliumnotes.core.model.NodeId
 
-/** Opens one note: the page canvas with pen, eraser, colour, page, undo, and redo. */
+/** Opens one note: the page canvas with tools, pens, colours, ruler, selection, pages, undo, and redo. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 public fun EditorScreen(
@@ -68,106 +84,228 @@ public fun EditorScreen(
 ) {
     val state by viewModel.ui.collectAsStateWithLifecycle()
     LaunchedEffect(noteId) { viewModel.load(NodeId(noteId)) }
+    FlushWhenLeaving(viewModel)
     BackHandler(onBack = onBack)
     val ready = state as? EditorUiState.Ready
     val title = ready?.title ?: stringResource(R.string.editor_title_default)
+    var zoom by remember { mutableStateOf<ZoomRequest?>(null) }
+    var deleteTarget by remember { mutableStateOf<Int?>(null) }
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(text = title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back))
-                    }
-                },
-                actions = {
-                    if (ready != null) ToolActions(ready, viewModel)
-                },
-            )
+            EditorTopBar(ready, title, onBack, viewModel, onZoom = { zoom = it }, onDelete = { deleteTarget = it })
         },
-        bottomBar = {
-            if (ready != null) {
-                Column {
-                    PenPicker(ready.pen, viewModel::selectPen)
-                    ColorPicker(ready.colorArgb, viewModel::selectColor)
-                    PageBar(ready, viewModel)
-                }
+        bottomBar = { if (ready != null) EditorBottomBar(ready, viewModel) },
+    ) { padding ->
+        val body = Modifier.fillMaxSize().padding(padding)
+        when {
+            ready != null ->
+                InkCanvas(
+                    input = ready.toCanvasInput(),
+                    actions = canvasActions(viewModel),
+                    zoomRequest = zoom,
+                    modifier = body,
+                )
+            state is EditorUiState.Failed -> FailedNote(body)
+            else ->
+                Box(modifier = body, contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        }
+    }
+    if (ready?.pageListOpen == true) {
+        PageSheet(ready, viewModel, onDelete = { deleteTarget = it })
+    }
+    deleteTarget?.let { target ->
+        DeletePageDialog(
+            onConfirm = {
+                viewModel.deletePage(target)
+                deleteTarget = null
+            },
+            onDismiss = { deleteTarget = null },
+        )
+    }
+}
+
+/** Saves pending ink when the app goes to the background and when the screen closes. */
+@Composable
+private fun FlushWhenLeaving(viewModel: EditorViewModel) {
+    val owner = LocalLifecycleOwner.current
+    DisposableEffect(owner, viewModel) {
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_STOP) viewModel.flush()
+            }
+        owner.lifecycle.addObserver(observer)
+        onDispose {
+            owner.lifecycle.removeObserver(observer)
+            viewModel.flush()
+        }
+    }
+}
+
+private fun EditorUiState.Ready.toCanvasInput(): InkCanvasInput =
+    InkCanvasInput(
+        strokes = strokes,
+        template = template,
+        selection = selection,
+        tool = tool,
+        pen = pen,
+        strokeWidth = pen.dynamics.widthSteps[widthStep],
+        colorArgb = colorArgb,
+        pressureEnabled = pressureEnabled,
+        ruler = ruler,
+    )
+
+private fun canvasActions(viewModel: EditorViewModel): InkCanvasActions =
+    InkCanvasActions(
+        onStroke = viewModel::addStroke,
+        onErase = viewModel::eraseAt,
+        onGestureEnd = viewModel::endGesture,
+        onLasso = viewModel::completeLasso,
+        onMoveSelection = viewModel::moveSelection,
+        onRuler = viewModel::setRuler,
+    )
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun EditorTopBar(
+    ready: EditorUiState.Ready?,
+    title: String,
+    onBack: () -> Unit,
+    viewModel: EditorViewModel,
+    onZoom: (ZoomRequest) -> Unit,
+    onDelete: (Int) -> Unit,
+) {
+    TopAppBar(
+        title = { Text(text = title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        navigationIcon = {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back))
             }
         },
-    ) { padding ->
-        when (state) {
-            EditorUiState.Loading ->
-                Box(
-                    modifier = Modifier.fillMaxSize().padding(padding),
-                    contentAlignment = Alignment.Center,
-                ) { CircularProgressIndicator() }
-            is EditorUiState.Ready ->
-                InkCanvas(
-                    strokes = ready?.strokes.orEmpty(),
-                    template = ready?.template ?: PageTemplate.BLANK,
-                    tool = ready?.tool ?: InkTool.PEN,
-                    pen = ready?.pen ?: PenType.BALLPOINT,
-                    colorArgb = ready?.colorArgb ?: InkColors.ALL.first(),
-                    onStroke = viewModel::addStroke,
-                    onEraseAt = viewModel::eraseAt,
-                    onEraseEnd = viewModel::endErase,
-                    modifier = Modifier.fillMaxSize().padding(padding),
-                )
-            is EditorUiState.Failed -> FailedNote(Modifier.fillMaxSize().padding(padding))
+        actions = {
+            if (ready != null) {
+                IconButton(onClick = viewModel::undo, enabled = ready.canUndo) {
+                    Icon(Icons.AutoMirrored.Filled.Undo, stringResource(R.string.action_undo))
+                }
+                IconButton(onClick = viewModel::redo, enabled = ready.canRedo) {
+                    Icon(Icons.AutoMirrored.Filled.Redo, stringResource(R.string.action_redo))
+                }
+                EditorMenu(ready, viewModel, onZoom, onDelete)
+            }
+        },
+    )
+}
+
+@Composable
+private fun EditorMenu(
+    ready: EditorUiState.Ready,
+    viewModel: EditorViewModel,
+    onZoom: (ZoomRequest) -> Unit,
+    onDelete: (Int) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(Icons.Filled.MoreVert, stringResource(R.string.action_more))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            MenuItem(R.string.action_fit_width) {
+                onZoom(ZoomRequest(fitPage = false))
+                open = false
+            }
+            MenuItem(R.string.action_fit_page) {
+                onZoom(ZoomRequest(fitPage = true))
+                open = false
+            }
+            MenuItem(if (ready.ruler.visible) R.string.ruler_hide else R.string.ruler_show) {
+                viewModel.toggleRuler()
+                open = false
+            }
+            MenuItem(R.string.action_pages) {
+                viewModel.openPageList()
+                open = false
+            }
+            MenuItem(R.string.action_duplicate_page) {
+                viewModel.duplicatePage()
+                open = false
+            }
+            MenuItem(R.string.action_delete_page, enabled = ready.pageCount > 1) {
+                onDelete(ready.page)
+                open = false
+            }
         }
     }
 }
 
 @Composable
-private fun FailedNote(modifier: Modifier) {
-    Box(modifier = modifier.padding(24.dp), contentAlignment = Alignment.Center) {
-        Text(text = stringResource(R.string.note_open_failed), textAlign = TextAlign.Center)
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ToolButton(
-    selected: Boolean,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    label: String,
+private fun MenuItem(
+    label: Int,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
-    if (selected) {
-        FilledTonalIconButton(onClick = onClick) { Icon(icon, label) }
-    } else {
-        IconButton(onClick = onClick) { Icon(icon, label) }
-    }
+    DropdownMenuItem(
+        text = { Text(text = stringResource(label)) },
+        onClick = onClick,
+        enabled = enabled,
+    )
 }
 
 @Composable
-private fun ToolActions(
+private fun EditorBottomBar(
     ready: EditorUiState.Ready,
     viewModel: EditorViewModel,
 ) {
-    ToolButton(
-        selected = ready.tool == InkTool.PEN,
-        icon = Icons.Filled.Edit,
-        label = stringResource(R.string.tool_pen),
-        onClick = { viewModel.selectTool(InkTool.PEN) },
-    )
-    ToolButton(
-        selected = ready.tool == InkTool.ERASER,
-        icon = Icons.Filled.Delete,
-        label = stringResource(R.string.tool_eraser),
-        onClick = { viewModel.selectTool(InkTool.ERASER) },
-    )
-    IconButton(onClick = viewModel::undo, enabled = ready.canUndo) {
-        Icon(Icons.AutoMirrored.Filled.Undo, stringResource(R.string.action_undo))
-    }
-    IconButton(onClick = viewModel::redo, enabled = ready.canRedo) {
-        Icon(Icons.AutoMirrored.Filled.Redo, stringResource(R.string.action_redo))
+    Column(modifier = Modifier.fillMaxWidth()) {
+        ToolRow(ready.tool, viewModel::selectTool)
+        when (ready.tool) {
+            InkTool.PEN -> {
+                PenRow(ready.pen, viewModel::selectPen)
+                WidthRow(ready.widthStep, ready.pressureEnabled, viewModel)
+                ColorPicker(ready.colorArgb, viewModel::selectColor)
+            }
+            InkTool.STROKE_ERASER, InkTool.PIXEL_ERASER -> EraserRow(ready.eraserStep, viewModel::selectEraserSize)
+            InkTool.LASSO ->
+                if (ready.selection.isNotEmpty()) {
+                    SelectionRow(ready, viewModel)
+                    ColorPicker(ready.colorArgb, viewModel::selectColor)
+                }
+            InkTool.RULER -> RulerRow(ready.ruler, viewModel)
+        }
+        PageBar(ready, viewModel)
     }
 }
 
 @Composable
-private fun PenPicker(
+private fun ToolRow(
+    selected: InkTool,
+    onPick: (InkTool) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
+        verticalAlignment = CenterVertically,
+    ) {
+        InkTool.entries.forEach { tool ->
+            FilterChip(
+                selected = tool == selected,
+                onClick = { onPick(tool) },
+                label = { Text(text = stringResource(toolLabel(tool))) },
+                modifier = Modifier.padding(end = 6.dp),
+            )
+        }
+    }
+}
+
+private fun toolLabel(tool: InkTool): Int =
+    when (tool) {
+        InkTool.PEN -> R.string.tool_pen
+        InkTool.STROKE_ERASER -> R.string.tool_stroke_eraser
+        InkTool.PIXEL_ERASER -> R.string.tool_pixel_eraser
+        InkTool.LASSO -> R.string.tool_lasso
+        InkTool.RULER -> R.string.tool_ruler
+    }
+
+@Composable
+private fun PenRow(
     selected: PenType,
     onPick: (PenType) -> Unit,
 ) {
@@ -176,10 +314,12 @@ private fun PenPicker(
         verticalAlignment = CenterVertically,
     ) {
         PenType.entries.forEach { pen ->
-            TextButton(
+            FilterChip(
+                selected = pen == selected,
                 onClick = { onPick(pen) },
-                enabled = pen != selected,
-            ) { Text(text = stringResource(penLabel(pen))) }
+                label = { Text(text = stringResource(penLabel(pen))) },
+                modifier = Modifier.padding(end = 6.dp),
+            )
         }
     }
 }
@@ -193,6 +333,101 @@ private fun penLabel(pen: PenType): Int =
         PenType.HIGHLIGHTER -> R.string.pen_highlighter
         PenType.BRUSH -> R.string.pen_brush
     }
+
+@Composable
+private fun WidthRow(
+    widthStep: Int,
+    pressureEnabled: Boolean,
+    viewModel: EditorViewModel,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
+        verticalAlignment = CenterVertically,
+    ) {
+        repeat(PenType.BALLPOINT.stepCount) { step ->
+            FilterChip(
+                selected = step == widthStep,
+                onClick = { viewModel.selectWidth(step) },
+                label = { Text(text = stringResource(R.string.width_step, step + 1)) },
+                modifier = Modifier.padding(end = 6.dp),
+            )
+        }
+        FilterChip(
+            selected = pressureEnabled,
+            onClick = { viewModel.setPressureEnabled(!pressureEnabled) },
+            label = { Text(text = stringResource(R.string.pressure_response)) },
+        )
+    }
+}
+
+@Composable
+private fun EraserRow(
+    selected: Int,
+    onPick: (Int) -> Unit,
+) {
+    val labels = listOf(R.string.eraser_small, R.string.eraser_medium, R.string.eraser_large)
+    Row(
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
+        verticalAlignment = CenterVertically,
+    ) {
+        labels.forEachIndexed { index, label ->
+            FilterChip(
+                selected = index == selected,
+                onClick = { onPick(index) },
+                label = { Text(text = stringResource(label)) },
+                modifier = Modifier.padding(end = 6.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SelectionRow(
+    ready: EditorUiState.Ready,
+    viewModel: EditorViewModel,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
+        verticalAlignment = CenterVertically,
+    ) {
+        Text(
+            text = stringResource(R.string.selection_count, ready.selection.size),
+            modifier = Modifier.padding(end = 8.dp),
+        )
+        TextButton(onClick = viewModel::duplicateSelection) { Text(stringResource(R.string.action_duplicate)) }
+        TextButton(onClick = viewModel::deleteSelection) { Text(stringResource(R.string.action_delete)) }
+        TextButton(onClick = viewModel::clearSelection) { Text(stringResource(R.string.action_clear_selection)) }
+    }
+}
+
+@Composable
+private fun RulerRow(
+    ruler: io.github.goldggs.foliumnotes.core.ink.Ruler,
+    viewModel: EditorViewModel,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
+        verticalAlignment = CenterVertically,
+    ) {
+        FilterChip(
+            selected = ruler.visible,
+            onClick = viewModel::toggleRuler,
+            label = { Text(text = stringResource(if (ruler.visible) R.string.ruler_hide else R.string.ruler_show)) },
+            modifier = Modifier.padding(end = 6.dp),
+        )
+        FilterChip(
+            selected = !ruler.useCentimetres,
+            onClick = { viewModel.setRulerCentimetres(false) },
+            label = { Text(text = stringResource(R.string.ruler_mm)) },
+            modifier = Modifier.padding(end = 6.dp),
+        )
+        FilterChip(
+            selected = ruler.useCentimetres,
+            onClick = { viewModel.setRulerCentimetres(true) },
+            label = { Text(text = stringResource(R.string.ruler_cm)) },
+        )
+    }
+}
 
 @Composable
 private fun ColorPicker(
@@ -228,6 +463,13 @@ private fun PageBar(
         if (ready.saveFailed) {
             Text(
                 text = stringResource(R.string.save_failed),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+        if (ready.notice != null) {
+            Text(
+                text = stringResource(R.string.page_change_failed),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
             )
@@ -275,3 +517,105 @@ private fun templateLabel(template: PageTemplate): Int =
         PageTemplate.GRID -> R.string.template_grid
         PageTemplate.DOTTED -> R.string.template_dotted
     }
+
+/** Page list with a thumbnail of every page. Rows reorder, copy, delete, and open pages. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PageSheet(
+    ready: EditorUiState.Ready,
+    viewModel: EditorViewModel,
+    onDelete: (Int) -> Unit,
+) {
+    ModalBottomSheet(onDismissRequest = viewModel::closePageList) {
+        Text(
+            text = stringResource(R.string.pages_title),
+            style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+        LazyColumn(modifier = Modifier.padding(horizontal = 16.dp)) {
+            itemsIndexed(ready.thumbnails) { index, page ->
+                PageRow(
+                    number = index + 1,
+                    page = page,
+                    current = index + 1 == ready.page,
+                    count = ready.pageCount,
+                    viewModel = viewModel,
+                    onDelete = onDelete,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PageRow(
+    number: Int,
+    page: InkPage,
+    current: Boolean,
+    count: Int,
+    viewModel: EditorViewModel,
+    onDelete: (Int) -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable { viewModel.goToPage(number) }.padding(vertical = 8.dp),
+        verticalAlignment = CenterVertically,
+    ) {
+        val outline = MaterialTheme.colorScheme.outline
+        Canvas(
+            modifier = Modifier.width(THUMB_WIDTH).height(THUMB_HEIGHT).border(1.dp, outline),
+        ) {
+            val scale = size.width / PageGeometry.WIDTH
+            withTransform({ scale(scale, scale, Offset.Zero) }) {
+                drawPageContent(page.strokes, page.template, pressureEnabled = true)
+            }
+        }
+        Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
+            Text(
+                text = stringResource(R.string.page_number, number),
+                fontWeight = if (current) FontWeight.Bold else FontWeight.Normal,
+            )
+            Row(modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                TextButton(onClick = { viewModel.movePage(number, number - 1) }, enabled = number > 1) {
+                    Text(stringResource(R.string.action_move_earlier))
+                }
+                TextButton(onClick = { viewModel.movePage(number, number + 1) }, enabled = number < count) {
+                    Text(stringResource(R.string.action_move_later))
+                }
+                TextButton(onClick = { viewModel.duplicatePage(number) }) {
+                    Text(stringResource(R.string.action_copy))
+                }
+                TextButton(onClick = { onDelete(number) }, enabled = count > 1) {
+                    Text(stringResource(R.string.action_delete_page))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DeletePageDialog(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = stringResource(R.string.page_delete_title)) },
+        text = { Text(text = stringResource(R.string.page_delete_message)) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) { Text(text = stringResource(R.string.action_confirm_delete)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(text = stringResource(R.string.action_cancel)) }
+        },
+    )
+}
+
+@Composable
+private fun FailedNote(modifier: Modifier) {
+    Box(modifier = modifier.padding(24.dp), contentAlignment = Alignment.Center) {
+        Text(text = stringResource(R.string.note_open_failed), textAlign = TextAlign.Center)
+    }
+}
+
+private val THUMB_WIDTH = 56.dp
+private val THUMB_HEIGHT = 80.dp

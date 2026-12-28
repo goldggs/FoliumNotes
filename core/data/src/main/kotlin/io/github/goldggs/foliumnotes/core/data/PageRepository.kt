@@ -32,4 +32,23 @@ public interface PageRepository {
         number: Int,
         strokes: List<InkStroke>,
     ): Outcome<Unit>
+
+    /** Removes page [number]. Refused for the last page. Returns the new page count. */
+    public suspend fun deletePage(
+        noteId: NodeId,
+        number: Int,
+    ): Outcome<Int>
+
+    /** Copies page [number] to the slot after it. Returns the new page count. */
+    public suspend fun duplicatePage(
+        noteId: NodeId,
+        number: Int,
+    ): Outcome<Int>
+
+    /** Moves page [from] so it ends at position [to]. */
+    public suspend fun movePage(
+        noteId: NodeId,
+        from: Int,
+        to: Int,
+    ): Outcome<Unit>
 }

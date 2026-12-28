@@ -128,4 +128,81 @@ class PageStoreTest {
         File(pagesDir, "1.json").writeText("{\"format\":\"foliumnotes-page\",\"version\":1,\"template\":\"sketchy\"}")
         assertThat(pages().loadPage(note, 1).valueOrFail().template).isEqualTo(PageTemplate.BLANK)
     }
+
+    /** Three pages: page n has ink whose first point is at x = 10 * n, and templates in order blank, lined, grid. */
+    private fun threePages(store: PageStore) {
+        noteFolder()
+        store.addPage(note, PageTemplate.BLANK).valueOrFail()
+        store.addPage(note, PageTemplate.LINED).valueOrFail()
+        store.addPage(note, PageTemplate.GRID).valueOrFail()
+        for (n in 1..3) store.saveInk(note, n, listOf(stroke(10f * n, 1f))).valueOrFail()
+    }
+
+    private fun firstX(
+        store: PageStore,
+        number: Int,
+    ): Float =
+        store
+            .loadPage(note, number)
+            .valueOrFail()
+            .strokes[0]
+            .points[0]
+            .x
+
+    @Test
+    fun deletingAPageShiftsTheLaterPagesDownAndUpdatesTheIndex() {
+        val index = InMemoryLibraryIndex()
+        val store = pages(index)
+        threePages(store)
+        assertThat(store.deletePage(note, 2).valueOrFail()).isEqualTo(2)
+        assertThat(index.pageCountOf(note)).isEqualTo(2)
+        assertThat(firstX(store, 1)).isEqualTo(10f)
+        assertThat(firstX(store, 2)).isEqualTo(30f)
+        assertThat(store.loadPage(note, 2).valueOrFail().template).isEqualTo(PageTemplate.GRID)
+        assertThat(store.loadPage(note, 3).reasonOrFail()).isEqualTo(FailureReason.NOT_FOUND)
+    }
+
+    @Test
+    fun aNoteKeepsItsLastPage() {
+        val store = pages()
+        noteFolder()
+        store.addPage(note, PageTemplate.BLANK).valueOrFail()
+        assertThat(store.deletePage(note, 1).reasonOrFail()).isEqualTo(FailureReason.INVALID_MOVE)
+        assertThat(store.pageCount(note).valueOrFail()).isEqualTo(1)
+    }
+
+    @Test
+    fun duplicatingAPageInsertsItsCopyAfterIt() {
+        val store = pages()
+        threePages(store)
+        assertThat(store.duplicatePage(note, 1).valueOrFail()).isEqualTo(4)
+        assertThat(firstX(store, 1)).isEqualTo(10f)
+        assertThat(firstX(store, 2)).isEqualTo(10f)
+        assertThat(firstX(store, 3)).isEqualTo(20f)
+        assertThat(firstX(store, 4)).isEqualTo(30f)
+        assertThat(store.loadPage(note, 3).valueOrFail().template).isEqualTo(PageTemplate.LINED)
+    }
+
+    @Test
+    fun movingAPageReordersTheOthersInPlace() {
+        val store = pages()
+        threePages(store)
+        store.movePage(note, from = 3, to = 1).valueOrFail()
+        assertThat(firstX(store, 1)).isEqualTo(30f)
+        assertThat(firstX(store, 2)).isEqualTo(10f)
+        assertThat(firstX(store, 3)).isEqualTo(20f)
+        assertThat(store.loadPage(note, 1).valueOrFail().template).isEqualTo(PageTemplate.GRID)
+    }
+
+    @Test
+    fun aPageWithoutInkStaysBlankWhenMoved() {
+        val store = pages()
+        noteFolder()
+        store.addPage(note, PageTemplate.BLANK).valueOrFail()
+        store.addPage(note, PageTemplate.DOTTED).valueOrFail()
+        store.saveInk(note, 1, listOf(stroke(5f, 1f))).valueOrFail()
+        store.movePage(note, from = 1, to = 2).valueOrFail()
+        assertThat(store.loadPage(note, 1).valueOrFail().strokes).isEmpty()
+        assertThat(firstX(store, 2)).isEqualTo(5f)
+    }
 }

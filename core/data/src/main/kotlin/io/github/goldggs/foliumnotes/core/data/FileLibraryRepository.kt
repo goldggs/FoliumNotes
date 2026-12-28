@@ -34,7 +34,8 @@ import javax.inject.Singleton
 public class FileLibraryRepository private constructor(
     private val store: LibraryStore,
     private val pages: PageStore,
-) : LibraryRepository, PageRepository {
+) : LibraryRepository,
+    PageRepository {
     /** Production constructor: the library under the app's files folder, indexed in the app's databases folder. */
     @Inject
     public constructor(
@@ -59,6 +60,22 @@ public class FileLibraryRepository private constructor(
         noteId: NodeId,
         number: Int,
     ): Outcome<InkPage> = onIo { pages.loadPage(noteId, number) }
+
+    override suspend fun deletePage(
+        noteId: NodeId,
+        number: Int,
+    ): Outcome<Int> = onIo { pages.deletePage(noteId, number) }
+
+    override suspend fun duplicatePage(
+        noteId: NodeId,
+        number: Int,
+    ): Outcome<Int> = onIo { pages.duplicatePage(noteId, number) }
+
+    override suspend fun movePage(
+        noteId: NodeId,
+        from: Int,
+        to: Int,
+    ): Outcome<Unit> = onIo { pages.movePage(noteId, from, to) }
 
     override suspend fun addPage(
         noteId: NodeId,

@@ -64,6 +64,77 @@ public class PageStore(
             writeBytesAtomically(inkFile(noteId, number), InkCodec.encode(strokes))
         }
 
+    /**
+     * Removes page [number] and shifts the pages after it down by one. Refuses to remove the last page.
+     * Returns the new page count. Each file moves by one atomic rename; a crash between renames can leave the
+     * pages after the cut hidden (not lost) until the next successful edit.
+     */
+    @Synchronized
+    public fun deletePage(
+        noteId: NodeId,
+        number: Int,
+    ): Outcome<Int> =
+        noteGuarded(noteId) {
+            val count = countPages(noteId)
+            if (count < 2 || number !in 1..count) throw LibraryFailure(FailureReason.INVALID_MOVE)
+            pageFile(noteId, number).delete()
+            inkFile(noteId, number).delete()
+            for (n in number + 1..count) relocate(noteId, n, n - 1)
+            index.setPageCount(noteId, count - 1)
+            count - 1
+        }
+
+    /** Copies page [number] to the slot right after it. Later pages shift up. Returns the new page count. */
+    @Synchronized
+    public fun duplicatePage(
+        noteId: NodeId,
+        number: Int,
+    ): Outcome<Int> =
+        noteGuarded(noteId) {
+            val count = countPages(noteId)
+            if (number !in 1..count) throw LibraryFailure(FailureReason.NOT_FOUND)
+            for (n in count downTo number + 1) relocate(noteId, n, n + 1)
+            writeAtomically(pageFile(noteId, number + 1), pageFile(noteId, number).readText(Charsets.UTF_8))
+            val ink = inkFile(noteId, number)
+            if (ink.isFile) writeBytesAtomically(inkFile(noteId, number + 1), ink.readBytes())
+            index.setPageCount(noteId, count + 1)
+            count + 1
+        }
+
+    /** Moves page [from] so it ends at position [to]. The other pages keep their order. */
+    @Synchronized
+    public fun movePage(
+        noteId: NodeId,
+        from: Int,
+        to: Int,
+    ): Outcome<Unit> =
+        noteGuarded(noteId) {
+            val count = countPages(noteId)
+            if (from !in 1..count || to !in 1..count) throw LibraryFailure(FailureReason.INVALID_MOVE)
+            if (from == to) return@noteGuarded Unit
+            val spare = count + 1
+            relocate(noteId, from, spare)
+            if (from < to) {
+                for (n in from + 1..to) relocate(noteId, n, n - 1)
+            } else {
+                for (n in from - 1 downTo to) relocate(noteId, n, n + 1)
+            }
+            relocate(noteId, spare, to)
+        }
+
+    /** Moves the files of page [from] into the free slot [to]. Ink is moved only when it exists. */
+    private fun relocate(
+        noteId: NodeId,
+        from: Int,
+        to: Int,
+    ) {
+        val json = pageFile(noteId, from)
+        val ink = inkFile(noteId, from)
+        inkFile(noteId, to).delete()
+        if (!json.renameTo(pageFile(noteId, to))) throw LibraryFailure(FailureReason.UNKNOWN)
+        if (ink.isFile && !ink.renameTo(inkFile(noteId, to))) throw LibraryFailure(FailureReason.UNKNOWN)
+    }
+
     private fun readTemplate(
         noteId: NodeId,
         number: Int,

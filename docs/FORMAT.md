@@ -22,24 +22,65 @@ library/
 
 ## Ink format `.bin` (spec 7.2), version 1
 
-Little-endian. Planned byte layout:
+One file per page: `notes/<note id>/ink/<page number>.bin`. A page with no file is blank. Little-endian throughout.
+The file is written atomically (temp file, flush, rename), so a crash leaves the old file or the new one, never half.
+
+Header:
 
 | Offset | Size | Field |
 |---|---|---|
 | 0 | 4 | Magic `FNIK` (0x46 0x4E 0x49 0x4B) |
-| 4 | 2 | Format version (uint16), currently 1 |
+| 4 | 2 | Format version (uint16), currently 1. A higher version is refused and the file is kept. |
 | 6 | 4 | Stroke count (uint32) |
-| 10 | variable | Strokes, repeated |
+| 10 | variable | Strokes, one after another |
 
 Each stroke:
 
 | Size | Field |
 |---|---|
-| 2 | Pen type ID (uint16). Unknown IDs load as ballpoint and keep their data. Known IDs: 1 = ballpoint. |
-| 4 | Color ARGB (uint32) |
-| 4 | Width (float32) |
+| 2 | Pen type ID (uint16). See the pen table below. An unknown ID is kept as stored and drawn as a ballpoint. |
+| 4 | Colour ARGB (uint32) |
+| 4 | Base width (float32), in page units |
 | 4 | Point count (uint32) |
-| 20 per point | x (f32), y (f32), pressure (f32), timestamp (uint64 ms) |
+| 20 per point | x (float32), y (float32), pressure (float32, 0 to 1), timestamp (uint64, milliseconds since the stroke began) |
+
+Coordinates are in page units: a page is 1000 units wide (the width of A4, 210 mm) and 1414 units high, so one
+millimetre is `1000 / 210` units. Zoom never changes stored coordinates.
+
+A file that is cut short, has trailing bytes, or has a point count larger than the file is unreadable. The editor
+shows the note as unreadable and never overwrites the file.
+
+Pen table (IDs are part of the format and never change). Width steps are base widths in page units, finest first:
+
+| ID | Pen | Width steps | Pressure response | Notes |
+|---|---|---|---|---|
+| 1 | Ballpoint | 2, 3, 4, 6, 8 | slight | |
+| 2 | Fountain | 3, 5, 7, 9, 12 | strong | tapers at both ends |
+| 3 | Pencil | 2, 3, 4, 6, 8 | slight | 55 % opacity |
+| 4 | Marker | 8, 12, 16, 20, 26 | none | square tip |
+| 5 | Highlighter | 14, 18, 24, 30, 38 | none | 35 % opacity, multiply blend, drawn beneath ink |
+| 6 | Brush | 4, 7, 10, 14, 18 | strong, smoothed | |
+
+The stored pressure is always the pressure the stylus reported. The global pressure setting only changes how it is
+drawn, so turning it off loses nothing.
+
+## Page file `notes/<note id>/pages/<page number>.json`
+
+```json
+{"format":"foliumnotes-page","version":1,"template":"lined"}
+```
+
+`template` is one of `blank`, `lined`, `grid`, `dotted`. An unknown template reads as `blank`. Page numbers start at 1
+and have no gaps. The page count is read from these files and copied to the library index.
+
+Page operations are one rename per file, into a slot that is free at that moment:
+
+- Delete removes the page and shifts later pages down. A note always keeps at least one page.
+- Duplicate shifts later pages up and copies the page and its ink into the next slot.
+- Move takes the page out to a spare slot, shifts the pages between, and places it at the new position.
+
+A crash between two renames can leave the pages after the cut hidden until the next successful edit. Nothing is
+deleted by these operations except the page that was asked to be deleted.
 
 ## Backup `.fnbackup` (spec 7.3)
 
