@@ -119,7 +119,7 @@ internal fun InkCanvas(
                         view.value = CanvasTransform.fitWidth(size.width.toFloat())
                     }
                 }.testTag(INK_CANVAS_TAG)
-                .semantics { contentDescription = inkCountDescription(input.strokes.size) }
+                .semantics { contentDescription = inkCountDescription(input.strokes.size) + " " + gestures.debug }
                 .pointerInput(Unit) {
                     detectTapGestures(onDoubleTap = { gestures.fitWidth() })
                 }.pointerInput(Unit) {
@@ -157,6 +157,9 @@ private class CanvasGestures(
     private val input: State<InkCanvasInput>,
     private val actions: State<InkCanvasActions>,
 ) {
+    /** DIAGNOSTIC: last gesture steps, shown in the canvas description. */
+    var debug: String = ""
+
     fun fitWidth() {
         val width = viewSize.value.width.toFloat()
         if (width > 0f) view.value = CanvasTransform.fitWidth(width)
@@ -176,6 +179,7 @@ private class CanvasGestures(
         down: PointerInputChange,
         v: CanvasTransform,
     ) {
+        debug = "draw ${input.value.tool}"
         when (input.value.tool) {
             InkTool.PEN -> penStroke(down, v)
             InkTool.STROKE_ERASER, InkTool.PIXEL_ERASER -> erase(down, v)
@@ -210,6 +214,7 @@ private class CanvasGestures(
         v: CanvasTransform,
     ) {
         fun eraseAt(change: PointerInputChange) {
+            debug += " erase(${v.pageX(change.position.x).toInt()},${v.pageY(change.position.y).toInt()})"
             actions.value.onErase(v.pageX(change.position.x), v.pageY(change.position.y))
         }
         eraseAt(down)
