@@ -62,13 +62,16 @@ public data class Ruler(
         return (0..count).map { it * step }
     }
 
+    /** A copy moved by ([dx], [dy]) in page units. */
     public fun moved(
         dx: Float,
         dy: Float,
     ): Ruler = copy(centerX = centerX + dx, centerY = centerY + dy)
 
+    /** A copy turned by [deltaRad] radians around its centre. */
     public fun rotated(deltaRad: Float): Ruler = copy(angleRad = angleRad + deltaRad)
 
+    /** Named constants for the ruler. */
     public companion object {
         /** Default length: 150 mm. */
         public const val DEFAULT_LENGTH_MM: Float = 150f

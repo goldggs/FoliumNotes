@@ -10,6 +10,7 @@ public enum class PageTemplate(
     DOTTED("dotted"),
     ;
 
+    /** Lookup helpers for stored template ids. */
     public companion object {
         /** Maps a stored id to a template. Unknown ids are shown as blank. */
         public fun fromId(id: String): PageTemplate = entries.firstOrNull { it.id == id } ?: BLANK

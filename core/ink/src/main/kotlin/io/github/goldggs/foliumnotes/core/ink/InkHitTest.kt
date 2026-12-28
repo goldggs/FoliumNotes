@@ -20,7 +20,7 @@ public object InkHitTest {
         strokes: List<InkStroke>,
         polygon: List<Pair<Float, Float>>,
     ): Set<Int> {
-        if (polygon.size < 3) return emptySet()
+        if (polygon.size < MIN_POLYGON_POINTS) return emptySet()
         return strokes.indices
             .filter { index -> strokes[index].points.any { contains(polygon, it.x, it.y) } }
             .toSet()
@@ -78,6 +78,8 @@ public object InkHitTest {
         val t = (((px - ax) * dx + (py - ay) * dy) / lengthSquared).coerceIn(0f, 1f)
         return distance(px - (ax + t * dx), py - (ay + t * dy))
     }
+
+    private const val MIN_POLYGON_POINTS: Int = 3
 
     private fun distance(
         dx: Float,

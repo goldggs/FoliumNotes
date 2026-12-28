@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber") // Width and taper constants are documented beside the pen tables (spec 6.1).
+
 package io.github.goldggs.foliumnotes.core.ink
 
 import kotlin.math.max
@@ -27,7 +29,8 @@ public object PenGeometry {
         val raw = FloatArray(count) { i -> if (pressureEnabled) stroke.points[i].pressure else NEUTRAL_PRESSURE }
         val pressure = if (dynamics.smooth) smoothed(raw) else raw
         return FloatArray(count) { i ->
-            val factor = dynamics.pressureLow + (dynamics.pressureHigh - dynamics.pressureLow) * pressure[i].coerceIn(0f, 1f)
+            val span = dynamics.pressureHigh - dynamics.pressureLow
+            val factor = dynamics.pressureLow + span * pressure[i].coerceIn(0f, 1f)
             val taper = if (dynamics.taper) taperFactor(i, count) else 1f
             max(MIN_WIDTH, stroke.width * factor * taper)
         }

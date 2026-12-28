@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber") // Pen tables are data: widths, pressure ranges, and finishes (spec 6.1).
+
 package io.github.goldggs.foliumnotes.core.ink
 
 /**
@@ -55,19 +57,32 @@ public enum class PenType(
         PenDynamics(listOf(3f, 5f, 7f, 9f, 12f), pressureLow = 0.35f, pressureHigh = 1.35f, taper = true),
         PenFinish(),
     ),
-    PENCIL(3, PenDynamics(listOf(2f, 3f, 4f, 6f, 8f), pressureLow = 0.8f, pressureHigh = 1.2f), PenFinish(opacity = 0.55f, grain = true)),
-    MARKER(4, PenDynamics(listOf(8f, 12f, 16f, 20f, 26f), pressureLow = 1f, pressureHigh = 1f), PenFinish(squareTip = true)),
+    PENCIL(
+        3,
+        PenDynamics(listOf(2f, 3f, 4f, 6f, 8f), pressureLow = 0.8f, pressureHigh = 1.2f),
+        PenFinish(opacity = 0.55f, grain = true),
+    ),
+    MARKER(
+        4,
+        PenDynamics(listOf(8f, 12f, 16f, 20f, 26f), pressureLow = 1f, pressureHigh = 1f),
+        PenFinish(squareTip = true),
+    ),
     HIGHLIGHTER(
         5,
         PenDynamics(listOf(14f, 18f, 24f, 30f, 38f), pressureLow = 1f, pressureHigh = 1f),
         PenFinish(opacity = 0.35f, multiply = true, beneathInk = true),
     ),
-    BRUSH(6, PenDynamics(listOf(4f, 7f, 10f, 14f, 18f), pressureLow = 0.2f, pressureHigh = 1.6f, smooth = true), PenFinish()),
+    BRUSH(
+        6,
+        PenDynamics(listOf(4f, 7f, 10f, 14f, 18f), pressureLow = 0.2f, pressureHigh = 1.6f, smooth = true),
+        PenFinish(),
+    ),
     ;
 
     /** Number of width steps every pen offers. */
     public val stepCount: Int get() = dynamics.widthSteps.size
 
+    /** Lookup helpers for stored pen ids. */
     public companion object {
         /** Maps a stored id to a pen. Unknown ids are drawn as a ballpoint. */
         public fun fromId(id: Int): PenType = entries.firstOrNull { it.id == id } ?: BALLPOINT

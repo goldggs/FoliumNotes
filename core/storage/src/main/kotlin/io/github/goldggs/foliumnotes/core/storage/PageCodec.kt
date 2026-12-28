@@ -13,12 +13,6 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.addJsonObject
 
-/** One entry of a note's page index: a stable page id and its template. Strokes live in the ink file. */
-internal data class PageRef(
-    val id: String,
-    val template: PageTemplate,
-)
-
 internal const val PAGE_FORMAT: String = "foliumnotes-pages"
 internal const val PAGE_FORMAT_VERSION: Int = 1
 
