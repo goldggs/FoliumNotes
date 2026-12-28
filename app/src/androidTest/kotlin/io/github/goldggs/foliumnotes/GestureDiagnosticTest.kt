@@ -28,7 +28,7 @@ class GestureDiagnosticTest {
 
         compose.mouseStroke(from = Offset(100f, 300f), to = Offset(300f, 300f))
         val a = compose.inkDescription()
-        compose.mouseStroke(from = Offset(100f, 500f), to = Offset(300f, 500f))
+        compose.mouseStroke(from = Offset(100f, 200f), to = Offset(300f, 200f))
         val b = compose.inkDescription()
         compose.onNodeWithText(text(EditorR.string.tool_stroke_eraser)).performScrollTo().performClick()
         compose.mouseStroke(from = Offset(150f, 300f), to = Offset(250f, 300f))
@@ -38,7 +38,7 @@ class GestureDiagnosticTest {
             .onFirst()
             .performScrollTo()
             .performClick()
-        compose.mouseStroke(from = Offset(100f, 700f), to = Offset(300f, 700f))
+        compose.mouseStroke(from = Offset(100f, 380f), to = Offset(300f, 380f))
         val d = compose.inkDescription()
         throw AssertionError("pen1=$a pen2=$b eraserDrag=$c penAfterTool=$d")
     }
