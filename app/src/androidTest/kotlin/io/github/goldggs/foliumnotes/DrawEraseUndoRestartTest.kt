@@ -57,8 +57,16 @@ class DrawEraseUndoRestartTest {
         compose.onNodeWithText(text(EditorR.string.tool_pixel_eraser)).assertIsSelected()
         compose.mouseStroke(from = Offset(150f, 300f), to = Offset(250f, 300f))
         val afterPixel = compose.inkDescription()
+        // Diagnostic: switch back to the pen and draw on a clear part of the page.
+        compose
+            .onAllNodesWithText(text(EditorR.string.tool_pen))
+            .onFirst()
+            .performScrollTo()
+            .performClick()
+        compose.mouseStroke(from = Offset(100f, 500f), to = Offset(300f, 500f))
+        val afterPen = compose.inkDescription()
         check(afterDrag == "ink strokes 0" && afterClick == "ink strokes 0") {
-            "drag=$afterDrag click=$afterClick pixel=$afterPixel"
+            "drag=$afterDrag click=$afterClick pixel=$afterPixel pen=$afterPen"
         }
         compose.assertInkCount(0)
 
