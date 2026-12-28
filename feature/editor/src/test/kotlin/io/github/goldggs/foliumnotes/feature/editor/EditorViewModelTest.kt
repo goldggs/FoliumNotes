@@ -245,6 +245,28 @@ class EditorViewModelTest {
     }
 
     @Test
+    fun flushSavesAtOnceForTheBackgroundWithoutWaitingForThePause() {
+        val vm = readyEditor()
+        vm.addStroke(line(0f, 10f))
+        vm.flush()
+        dispatcher.scheduler.runCurrent()
+        assertThat(pages.inkOf(note.id, 1)).hasSize(1)
+    }
+
+    @Test
+    fun eachChangeRestartsThePauseBeforeASave() {
+        val vm = readyEditor()
+        vm.addStroke(line(0f, 10f))
+        dispatcher.scheduler.advanceTimeBy(SAVE_PAUSE_TEST_MS - 200L)
+        vm.addStroke(line(0f, 20f))
+        dispatcher.scheduler.advanceTimeBy(SAVE_PAUSE_TEST_MS - 200L)
+        assertThat(pages.inkOf(note.id, 1)).isEmpty()
+
+        dispatcher.scheduler.advanceTimeBy(400L)
+        assertThat(pages.inkOf(note.id, 1)).hasSize(2)
+    }
+
+    @Test
     fun aNewNoteGetsOneBlankPage() {
         val vm = readyEditor()
         assertThat(vm.ready().page).isEqualTo(1)

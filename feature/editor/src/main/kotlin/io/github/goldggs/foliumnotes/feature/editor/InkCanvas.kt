@@ -23,6 +23,7 @@ import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
+import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -31,6 +32,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.IntSize
 import io.github.goldggs.foliumnotes.core.ink.InkPoint
 import io.github.goldggs.foliumnotes.core.ink.InkStroke
@@ -40,6 +42,7 @@ import io.github.goldggs.foliumnotes.core.ink.PenType
 import io.github.goldggs.foliumnotes.core.ink.Ruler
 import io.github.goldggs.foliumnotes.core.ink.StrokeEdits
 import kotlin.math.PI
+import kotlin.math.roundToInt
 
 /** Test tag on the drawing surface. UI tests find the canvas by it. */
 const val INK_CANVAS_TAG: String = "ink_canvas"
@@ -52,6 +55,23 @@ private const val SNAP_PAGE_MM: Float = 3f
 private const val RULER_GRAB_MM: Float = 6f
 private const val SELECTION_SLOP_UNITS: Float = 4f
 private const val RADIANS_PER_DEGREE: Float = (PI / 180.0).toFloat()
+
+/**
+ * Semantics text for the view: page scale in thousandths, screen offset in pixels, and the ruler centre (page
+ * units) and angle (degrees). UI tests read zoom, pan, and the ruler from it, since the drawing has no text.
+ */
+internal fun canvasStateDescription(
+    view: CanvasTransform?,
+    ruler: Ruler,
+): String {
+    val v = view ?: CanvasTransform(scale = 0f, offsetX = 0f, offsetY = 0f)
+    val scaleMilli = (v.scale * SCALE_MILLI).roundToInt()
+    val degrees = Math.toDegrees(ruler.angleRad.toDouble()).roundToInt()
+    return "page scale $scaleMilli offset ${v.offsetX.roundToInt()} ${v.offsetY.roundToInt()} " +
+        "ruler ${ruler.centerX.roundToInt()} ${ruler.centerY.roundToInt()} angle $degrees"
+}
+
+private const val SCALE_MILLI: Float = 1000f
 
 /** A request to fit the page. [nonce] makes repeated requests distinct. */
 internal data class ZoomRequest(
@@ -119,8 +139,10 @@ internal fun InkCanvas(
                         view.value = CanvasTransform.fitWidth(size.width.toFloat())
                     }
                 }.testTag(INK_CANVAS_TAG)
-                .semantics { contentDescription = inkCountDescription(input.strokes.size) }
-                .pointerInput(Unit) {
+                .semantics {
+                    contentDescription = inkCountDescription(input.strokes.size)
+                    stateDescription = canvasStateDescription(view.value, input.ruler)
+                }.pointerInput(Unit) {
                     detectTapGestures(onDoubleTap = { gestures.fitWidth() })
                 }.pointerInput(Unit) {
                     awaitEachGesture { with(gestures) { onGesture() } }
@@ -162,13 +184,38 @@ private class CanvasGestures(
         if (width > 0f) view.value = CanvasTransform.fitWidth(width)
     }
 
+    /** Time of the last pen or mouse event, used to tell a resting palm from a finger. */
+    private var lastPenMillis: Long? = null
+
     suspend fun AwaitPointerEventScope.onGesture() {
         val down = awaitFirstDown(requireUnconsumed = false)
         val v = view.value ?: return
         if (down.type == PointerType.Touch) {
-            moveView(down, v)
+            val isPalm = PalmRejection.isPalm(down.uptimeMillis, lastPenMillis)
+            // A pen that goes down during the touch starts its own stroke; the touch itself never draws.
+            val pen = if (isPalm) ignoreTouch() else moveView(down, v)
+            if (pen != null) draw(pen, v)
         } else {
+            notePen(listOf(down))
             draw(down, v)
+        }
+    }
+
+    private fun notePen(changes: List<PointerInputChange>) {
+        changes.forEach { if (it.type != PointerType.Touch) lastPenMillis = it.uptimeMillis }
+    }
+
+    private fun notePens(event: PointerEvent) = notePen(event.changes)
+
+    /** Eats a palm contact until it lifts. Returns a pen that goes down meanwhile, so it still draws. */
+    private suspend fun AwaitPointerEventScope.ignoreTouch(): PointerInputChange? {
+        while (true) {
+            val event = awaitPointerEvent()
+            notePens(event)
+            val pen = event.changes.firstOrNull { it.pressed && !it.previousPressed && it.type != PointerType.Touch }
+            if (pen != null) return pen
+            event.changes.forEach { it.consume() }
+            if (event.changes.none { it.pressed }) return null
         }
     }
 
@@ -269,7 +316,7 @@ private class CanvasGestures(
     private suspend fun AwaitPointerEventScope.moveView(
         down: PointerInputChange,
         start: CanvasTransform,
-    ) {
+    ): PointerInputChange? {
         val ruler = input.value.ruler
         val grabsRuler =
             input.value.tool == InkTool.RULER &&
@@ -286,6 +333,9 @@ private class CanvasGestures(
         val (minScale, maxScale) = v.limitsFor(width, height)
         while (true) {
             val event = awaitPointerEvent()
+            notePens(event)
+            val pen = event.changes.firstOrNull { it.pressed && !it.previousPressed && it.type != PointerType.Touch }
+            if (pen != null) return pen
             if (event.changes.none { it.pressed }) break
             val centroid = event.calculateCentroid()
             if (grabsRuler) {
@@ -299,6 +349,7 @@ private class CanvasGestures(
             }
             event.changes.forEach { it.consume() }
         }
+        return null
     }
 
     /** Follows one pointer until it lifts. Other pointers are ignored, which is how a resting palm is rejected. */
@@ -308,6 +359,7 @@ private class CanvasGestures(
     ) {
         while (true) {
             val event = awaitPointerEvent()
+            notePens(event)
             val change = event.changes.firstOrNull { it.id == down.id } ?: return
             // Read the move before consuming: consuming clears the change's position delta.
             val moved = change.positionChanged()

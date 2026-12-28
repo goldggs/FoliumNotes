@@ -1,0 +1,108 @@
+package io.github.goldggs.foliumnotes
+
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertExists
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Rule
+import org.junit.Test
+import java.util.UUID
+import io.github.goldggs.foliumnotes.feature.editor.R as EditorR
+
+/** Lasso selection and its actions, and page add, copy, reorder, and delete with confirmation. */
+class LassoAndPagesTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<MainActivity>()
+
+    private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
+
+    private fun text(id: Int) = context.getString(id)
+
+    private fun newNote() {
+        compose.createNoteAndOpen(context, "Lasso ${UUID.randomUUID().toString().take(8)}")
+    }
+
+    /** A lasso loop around the stroke drawn from (100, 300) to (300, 300). */
+    private fun lassoAroundTheStroke() {
+        compose.mousePath(
+            listOf(
+                Offset(40f, 250f),
+                Offset(360f, 250f),
+                Offset(360f, 350f),
+                Offset(40f, 350f),
+                Offset(40f, 250f),
+            ),
+        )
+    }
+
+    private fun oneSelected() = context.resources.getQuantityString(EditorR.plurals.selection_count, 1, 1)
+
+    @Test
+    fun aLassoSelectsDuplicatesDeletesUndoesAndRecolours() {
+        newNote()
+        compose.mouseStroke(from = Offset(100f, 300f), to = Offset(300f, 300f))
+        compose.assertInkCount(1)
+
+        compose.onNodeWithText(text(EditorR.string.tool_lasso)).performScrollTo().performClick()
+        compose.onNodeWithText(text(EditorR.string.tool_lasso)).assertIsSelected()
+        lassoAroundTheStroke()
+        compose.onNodeWithText(oneSelected()).assertExists()
+
+        compose.onNodeWithText(text(EditorR.string.action_duplicate)).performClick()
+        compose.assertInkCount(2)
+        compose.onNodeWithContentDescription(text(EditorR.string.action_undo)).performClick()
+        compose.assertInkCount(1)
+
+        lassoAroundTheStroke()
+        compose.onNodeWithText(oneSelected()).assertExists()
+        // Recolour: the colour row appears while a selection exists.
+        compose
+            .onNodeWithContentDescription(
+                context.getString(EditorR.string.color_swatch, "#D0312D"),
+            ).performClick()
+        compose.onNodeWithText(text(EditorR.string.action_delete)).performClick()
+        compose.assertInkCount(0)
+        compose.onNodeWithContentDescription(text(EditorR.string.action_undo)).performClick()
+        compose.assertInkCount(1)
+    }
+
+    @Test
+    fun pagesCanBeAddedCopiedReorderedAndDeletedWithConfirmation() {
+        newNote()
+        compose.onNodeWithText(context.getString(EditorR.string.page_label, 1, 1)).assertExists()
+
+        compose.onNodeWithContentDescription(text(EditorR.string.action_add_page)).performClick()
+        compose.onNodeWithText(text(EditorR.string.template_lined)).performClick()
+        compose.onNodeWithText(context.getString(EditorR.string.page_label, 2, 2)).assertExists()
+
+        compose.onNodeWithContentDescription(text(EditorR.string.action_more)).performClick()
+        compose.onNodeWithText(text(EditorR.string.action_duplicate_page)).performClick()
+        openPageList()
+        compose.onAllNodesWithText(text(EditorR.string.action_copy)).assertCountEquals(3)
+        // The page list shows a thumbnail row per page with its own actions.
+        compose.onAllNodesWithText(text(EditorR.string.action_move_later)).onFirst().performClick()
+
+        // Delete from the list: cancel keeps the page, confirm removes it.
+        compose.onAllNodesWithText(text(EditorR.string.action_delete_page)).onFirst().performClick()
+        compose.onNodeWithText(text(EditorR.string.page_delete_title)).assertExists()
+        compose.onNodeWithText(text(EditorR.string.action_cancel)).performClick()
+        compose.onAllNodesWithText(text(EditorR.string.action_copy)).assertCountEquals(3)
+
+        compose.onAllNodesWithText(text(EditorR.string.action_delete_page)).onFirst().performClick()
+        compose.onNodeWithText(text(EditorR.string.action_confirm_delete)).performClick()
+        compose.onAllNodesWithText(text(EditorR.string.action_copy)).assertCountEquals(2)
+    }
+
+    private fun openPageList() {
+        compose.onNodeWithContentDescription(text(EditorR.string.action_more)).performClick()
+        compose.onNodeWithText(text(EditorR.string.action_pages)).performClick()
+    }
+}

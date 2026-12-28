@@ -2,6 +2,7 @@ package io.github.goldggs.foliumnotes
 
 import android.content.Context
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasContentDescription
@@ -21,6 +22,7 @@ import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.waitUntilAtLeastOneExists
 import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.test.waitUntilExactlyOneExists
+import androidx.compose.ui.unit.IntSize
 import io.github.goldggs.foliumnotes.feature.editor.INK_CANVAS_TAG
 import io.github.goldggs.foliumnotes.feature.editor.inkCountDescription
 import io.github.goldggs.foliumnotes.feature.library.R
@@ -71,3 +73,31 @@ fun ComposeTestRule.assertInkCount(count: Int) {
 fun ComposeTestRule.libraryOrEditorShown(title: String): Boolean =
     onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty() ||
         onAllNodesWithTag(INK_CANVAS_TAG).fetchSemanticsNodes().isNotEmpty()
+
+/** Draws a multi-segment mouse path on the canvas, for example a lasso. Positions are relative to the canvas. */
+fun ComposeTestRule.mousePath(points: List<Offset>) {
+    onNodeWithTag(INK_CANVAS_TAG).performMouseInput {
+        moveTo(points.first())
+        press()
+        points.drop(1).forEach { moveTo(it) }
+        release()
+    }
+}
+
+/** The canvas view state text: scale, offset, ruler centre and angle. See canvasStateDescription. */
+fun ComposeTestRule.canvasState(): String =
+    checkNotNull(
+        onNodeWithTag(INK_CANVAS_TAG).fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription),
+    ) { "The canvas has no view state text" }
+
+/** The canvas size in pixels. */
+fun ComposeTestRule.canvasSize(): IntSize = onNodeWithTag(INK_CANVAS_TAG).fetchSemanticsNode().size
+
+/** Reads one number that follows [label] in the canvas view state, such as "scale" or "angle". */
+fun numberAfter(
+    state: String,
+    label: String,
+): Int {
+    val match = Regex("$label (-?\\d+)").find(state)
+    return checkNotNull(match) { "No \"$label\" in \"$state\"" }.groupValues[1].toInt()
+}
