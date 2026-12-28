@@ -47,7 +47,11 @@ class DrawEraseUndoRestartTest {
         compose.mouseStroke(from = Offset(150f, 300f), to = Offset(250f, 300f))
         val afterDrag = compose.inkDescription()
         // Diagnostic: a single press on the stroke, then the same drag with the pixel eraser.
-        compose.onNodeWithTag(INK_CANVAS_TAG).performMouseInput { click(Offset(200f, 300f)) }
+        compose.onNodeWithTag(INK_CANVAS_TAG).performMouseInput {
+            moveTo(Offset(200f, 300f))
+            press()
+            release()
+        }
         val afterClick = compose.inkDescription()
         compose.onNodeWithText(text(EditorR.string.tool_pixel_eraser)).performScrollTo().performClick()
         compose.onNodeWithText(text(EditorR.string.tool_pixel_eraser)).assertIsSelected()
