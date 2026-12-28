@@ -2,11 +2,11 @@ package io.github.goldggs.foliumnotes.core.ink
 
 /**
  * Undo and redo over whole snapshots. Each [record] is one step, so a gesture must be recorded once,
- * when it ends. The oldest steps are dropped beyond [limit].
+ * when it ends. History is unlimited within a session unless [limit] is set (spec 6.4).
  */
 public class InkHistory<T>(
     initial: T,
-    private val limit: Int = DEFAULT_LIMIT,
+    private val limit: Int = Int.MAX_VALUE,
 ) {
     private val undoSteps = ArrayDeque<T>()
     private val redoSteps = ArrayDeque<T>()
@@ -46,7 +46,4 @@ public class InkHistory<T>(
         return true
     }
 
-    private companion object {
-        const val DEFAULT_LIMIT = 200
-    }
 }

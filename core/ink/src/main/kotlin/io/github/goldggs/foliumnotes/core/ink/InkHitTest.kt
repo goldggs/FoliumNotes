@@ -2,7 +2,7 @@ package io.github.goldggs.foliumnotes.core.ink
 
 import kotlin.math.sqrt
 
-/** Geometry for the eraser. Pure functions, no I/O. */
+/** Geometry for erasers and the lasso. Pure functions, no I/O. */
 public object InkHitTest {
     /** Indexes of the strokes that pass within [radius] of the point ([x], [y]). */
     public fun strokesNear(
@@ -14,6 +14,35 @@ public object InkHitTest {
         strokes.indices.filter { index ->
             distanceToStroke(strokes[index], x, y) <= radius
         }
+
+    /** Indexes of the strokes with at least one point inside [polygon] (the lasso). */
+    public fun strokesInPolygon(
+        strokes: List<InkStroke>,
+        polygon: List<Pair<Float, Float>>,
+    ): Set<Int> {
+        if (polygon.size < 3) return emptySet()
+        return strokes.indices
+            .filter { index -> strokes[index].points.any { contains(polygon, it.x, it.y) } }
+            .toSet()
+    }
+
+    /** Ray casting test: true when (x, y) is inside [polygon]. The polygon closes itself. */
+    public fun contains(
+        polygon: List<Pair<Float, Float>>,
+        x: Float,
+        y: Float,
+    ): Boolean {
+        var inside = false
+        var j = polygon.size - 1
+        for (i in polygon.indices) {
+            val (xi, yi) = polygon[i]
+            val (xj, yj) = polygon[j]
+            val crosses = (yi > y) != (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi
+            if (crosses) inside = !inside
+            j = i
+        }
+        return inside
+    }
 
     /** Distance from the point to the nearest segment of [stroke]. Infinite for an empty stroke. */
     public fun distanceToStroke(

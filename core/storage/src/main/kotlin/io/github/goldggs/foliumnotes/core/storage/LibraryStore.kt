@@ -367,7 +367,7 @@ public class LibraryStore(
 }
 
 /** Raised inside the store to stop an operation with a known reason. Converted to Outcome.Failure. */
-private class LibraryFailure(
+internal class LibraryFailure(
     val reason: FailureReason,
 ) : RuntimeException(reason.name)
 

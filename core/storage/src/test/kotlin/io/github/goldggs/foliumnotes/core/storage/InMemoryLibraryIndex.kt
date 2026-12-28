@@ -9,6 +9,7 @@ import io.github.goldggs.foliumnotes.core.model.Note
 internal class InMemoryLibraryIndex : LibraryIndex {
     private val folderRows = LinkedHashMap<NodeId, Folder>()
     private val noteRows = LinkedHashMap<NodeId, Note>()
+    private val pageCounts = HashMap<NodeId, Int>()
     private var stale = true
 
     override fun isStale(): Boolean = stale
@@ -27,6 +28,7 @@ internal class InMemoryLibraryIndex : LibraryIndex {
     ) {
         folderRows.clear()
         noteRows.clear()
+        pageCounts.keys.retainAll(notes.map { it.id }.toSet())
         folders.forEach { folderRows[it.id] = it }
         notes.forEach { noteRows[it.id] = it }
         stale = false
@@ -50,7 +52,18 @@ internal class InMemoryLibraryIndex : LibraryIndex {
 
     override fun removeNote(id: NodeId) {
         noteRows.remove(id)
+        pageCounts.remove(id)
     }
+
+    override fun setPageCount(
+        id: NodeId,
+        count: Int,
+    ) {
+        pageCounts[id] = count
+    }
+
+    /** Test hook: the page count stored for [id], or 0. */
+    fun pageCountOf(id: NodeId): Int = pageCounts[id] ?: 0
 
     override fun folder(id: NodeId): Folder? = folderRows[id]
 

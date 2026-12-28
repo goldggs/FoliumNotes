@@ -6,7 +6,7 @@ import java.nio.ByteOrder
 /** The ink file could not be read. [message] is for developers; it is never shown raw to users. */
 public class InkFormatException(
     message: String,
-) : Exception(message)
+) : IllegalArgumentException(message)
 
 /**
  * Reads and writes the ink file, version 1 (docs/FORMAT.md). Little-endian throughout.

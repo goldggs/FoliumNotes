@@ -1,14 +1,17 @@
 # Status
 
-Last updated by the build run on branch `phase/01-library`.
+Last updated on branch `phase/02-editor` (Phase 2 in progress, not complete).
 
 ## Current state
 
 - Phase 1 (library): done and merged into `main` as `798692b` (PR #20). CI was green on `ef3057b` before the merge.
-- Phase 2 (editor): in progress. First slice on `phase/02-editor`, pull request #21 (draft). It is not merged because Phase 2 is not complete.
-  - CI run `52185285439` on `aabadfa`: all three jobs passed (static checks and unit tests, emulator tests, signing dry run).
-  - Done in this slice: `core:ink` (stroke model, ink format v1 codec, undo history, eraser hit test, with tests), and the editor canvas with pen, eraser, undo, and redo. Each stroke and each eraser gesture is one undo step (D58).
-  - Not done: ink is in memory only (D57). Saving to `notes/<id>/ink/<n>.bin`, the page model and page files, `pageCount` in the index (D49), zoom and pan (D59), lasso, ruler, and more pens.
+- Phase 2 (editor): in progress, NOT complete. Pull request #21 stays draft. Its last pushed head before this session was `5a894de`. CI for that head has not been checked in this session.
+  - Done and CI-green on `aabadfa` (slice 1): `core:ink` stroke model, ink format v1 codec, undo history, eraser hit test, the editor canvas with pen, eraser, undo, and redo.
+  - Written on `phase/02-editor` after slice 1, NOT compiled, NOT linted, NOT tested, NOT run on CI:
+    - `core:ink`: `PageModel.kt` (templates, page units), `PenGeometry.kt` (six pens, pressure, taper, smoothing), `InkHitTest.kt` (eraser and lasso geometry), `StrokeEdits.kt` (pixel and stroke eraser, translate, duplicate, delete, recolour, bounds), `Ruler.kt` (straightedge, snap, ticks), and JVM tests for each.
+    - `core:storage`: `AtomicFile.kt` gained a bytes overload with a `beforeMove` crash seam. `PageCodec.kt` reads and writes the page index. `LibraryIndex.setPageCount` is added, with Room and in-memory implementations. `putNote` and `replaceAll` keep the stored page count (D49).
+  - Not done: ink persistence to `notes/<id>/ink/`, the page store and its tests, autosave, palm rejection, zoom and pan, the pen and colour picker UI, page navigation and templates in the screen, the ruler and lasso in the UI, instrumented tests, and the ktlint and detekt gates.
+  - Blocker found in this session: the sandbox has no JDK 21 with `javac` (only the JRE, and no root to install it). Its 2 GB of RAM also ran out during Gradle runs. So no local compile, test, ktlint, or detekt run was possible. The next session must verify on CI first.
 - Phases 3 to 10: not started.
 
 ## Phase 1 (library): done
