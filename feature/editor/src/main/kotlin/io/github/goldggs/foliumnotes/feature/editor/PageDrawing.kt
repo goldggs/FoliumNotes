@@ -22,7 +22,6 @@ import io.github.goldggs.foliumnotes.core.ink.StrokeEdits
 import kotlin.math.cos
 import kotlin.math.sin
 
-private const val TEMPLATE_STEP_MM: Float = 5f
 private const val TEMPLATE_LINE_UNITS: Float = 0.6f
 private const val TEMPLATE_DOT_UNITS: Float = 1.6f
 private const val RULER_WIDTH_UNITS: Float = 1.6f
@@ -48,33 +47,13 @@ internal fun DrawScope.drawPageContent(
 }
 
 private fun DrawScope.drawTemplate(template: PageTemplate) {
-    val step = TEMPLATE_STEP_MM * PageGeometry.UNITS_PER_MM
-    if (template == PageTemplate.BLANK) return
-    if (template != PageTemplate.DOTTED) {
-        var y = step
-        while (y < PageGeometry.HEIGHT) {
-            drawLine(TEMPLATE_COLOR, Offset(0f, y), Offset(PageGeometry.WIDTH, y), strokeWidth = TEMPLATE_LINE_UNITS)
-            y += step
-        }
+    TemplateRules.horizontalRules(template).forEach { y ->
+        drawLine(TEMPLATE_COLOR, Offset(0f, y), Offset(PageGeometry.WIDTH, y), strokeWidth = TEMPLATE_LINE_UNITS)
     }
-    if (template == PageTemplate.GRID) {
-        var x = step
-        while (x < PageGeometry.WIDTH) {
-            drawLine(TEMPLATE_COLOR, Offset(x, 0f), Offset(x, PageGeometry.HEIGHT), strokeWidth = TEMPLATE_LINE_UNITS)
-            x += step
-        }
+    TemplateRules.verticalRules(template).forEach { x ->
+        drawLine(TEMPLATE_COLOR, Offset(x, 0f), Offset(x, PageGeometry.HEIGHT), strokeWidth = TEMPLATE_LINE_UNITS)
     }
-    if (template == PageTemplate.DOTTED) {
-        var y = step
-        while (y < PageGeometry.HEIGHT) {
-            var x = step
-            while (x < PageGeometry.WIDTH) {
-                drawCircle(TEMPLATE_COLOR, TEMPLATE_DOT_UNITS, Offset(x, y))
-                x += step
-            }
-            y += step
-        }
-    }
+    TemplateRules.dots(template).forEach { (x, y) -> drawCircle(TEMPLATE_COLOR, TEMPLATE_DOT_UNITS, Offset(x, y)) }
 }
 
 /**

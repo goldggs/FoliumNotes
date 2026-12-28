@@ -15,6 +15,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Rule
 import org.junit.Test
 import java.util.UUID
+import kotlin.math.abs
 import io.github.goldggs.foliumnotes.feature.editor.R as EditorR
 
 /** Lasso selection and its actions, and page add, copy, reorder, and delete with confirmation. */
@@ -43,6 +44,12 @@ class LassoAndPagesTest {
         )
     }
 
+    private companion object {
+        const val PAGE_WIDTH = 1000f
+        const val MOVE_PX = 60f
+        const val MOVE_TOLERANCE = 3
+    }
+
     private fun oneSelected() = context.resources.getQuantityString(EditorR.plurals.selection_count, 1, 1)
 
     @Test
@@ -55,6 +62,14 @@ class LassoAndPagesTest {
         compose.onNodeWithText(text(EditorR.string.tool_lasso)).assertIsSelected()
         lassoAroundTheStroke()
         compose.onNodeWithText(oneSelected()).assertIsDisplayed()
+
+        // Dragging inside the selection moves it: its left edge moves by the drag, in page units.
+        val left = numberAfter(compose.canvasState(), "selection")
+        compose.mouseStroke(from = Offset(200f, 300f), to = Offset(260f, 300f))
+        compose.assertInkCount(1)
+        val movedBy = numberAfter(compose.canvasState(), "selection") - left
+        val expected = MOVE_PX * PAGE_WIDTH / compose.canvasSize().width
+        check(abs(movedBy - expected) <= MOVE_TOLERANCE) { "Expected a move of $expected, was $movedBy" }
 
         compose.onNodeWithText(text(EditorR.string.action_duplicate)).performClick()
         compose.assertInkCount(2)
@@ -92,6 +107,10 @@ class LassoAndPagesTest {
 
         // Delete from the list: cancel keeps the page, confirm removes it. The list closes before the dialog.
         compose.onAllNodesWithText(text(EditorR.string.action_delete_page)).onFirst().performClick()
+        // The list's window goes away after its hide animation. Wait for that, then the dialog must be visible.
+        compose.waitUntil(timeoutMillis = PAGE_LOAD_TIMEOUT_MS) {
+            compose.onAllNodesWithText(text(EditorR.string.action_copy)).fetchSemanticsNodes().isEmpty()
+        }
         compose.onNodeWithText(text(EditorR.string.page_delete_title)).assertIsDisplayed()
         compose.onNodeWithText(text(EditorR.string.action_cancel)).performClick()
         openPageList()

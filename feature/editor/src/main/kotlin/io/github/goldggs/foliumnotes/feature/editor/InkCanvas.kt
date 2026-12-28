@@ -57,18 +57,20 @@ private const val SELECTION_SLOP_UNITS: Float = 4f
 private const val RADIANS_PER_DEGREE: Float = (PI / 180.0).toFloat()
 
 /**
- * Semantics text for the view: page scale in thousandths, screen offset in pixels, and the ruler centre (page
- * units) and angle (degrees). UI tests read zoom, pan, and the ruler from it, since the drawing has no text.
+ * Semantics text for the view: page scale in thousandths, screen offset in pixels, the ruler centre (page units)
+ * and angle (degrees), and the left edge of the selection (page units) when there is one. UI tests read zoom, pan, and the ruler from it, since the drawing has no text.
  */
 internal fun canvasStateDescription(
     view: CanvasTransform?,
     ruler: Ruler,
+    selectionLeft: Float?,
 ): String {
     val v = view ?: CanvasTransform(scale = 0f, offsetX = 0f, offsetY = 0f)
     val scaleMilli = (v.scale * SCALE_MILLI).roundToInt()
     val degrees = Math.toDegrees(ruler.angleRad.toDouble()).roundToInt()
+    val selection = selectionLeft?.let { " selection ${it.roundToInt()}" }.orEmpty()
     return "page scale $scaleMilli offset ${v.offsetX.roundToInt()} ${v.offsetY.roundToInt()} " +
-        "ruler ${ruler.centerX.roundToInt()} ${ruler.centerY.roundToInt()} angle $degrees"
+        "ruler ${ruler.centerX.roundToInt()} ${ruler.centerY.roundToInt()} angle $degrees$selection"
 }
 
 private const val SCALE_MILLI: Float = 1000f
@@ -141,7 +143,12 @@ internal fun InkCanvas(
                 }.testTag(INK_CANVAS_TAG)
                 .semantics {
                     contentDescription = inkCountDescription(input.strokes.size)
-                    stateDescription = canvasStateDescription(view.value, input.ruler)
+                    stateDescription =
+                        canvasStateDescription(
+                            view.value,
+                            input.ruler,
+                            StrokeEdits.bounds(input.strokes, input.selection)?.left,
+                        )
                 }.pointerInput(Unit) {
                     detectTapGestures(onDoubleTap = { gestures.fitWidth() })
                 }.pointerInput(Unit) {

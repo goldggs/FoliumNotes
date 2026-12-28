@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -78,6 +79,27 @@ class PensAndToolsTest {
         }
         compose.onNodeWithText(text(EditorR.string.tool_stroke_eraser)).performScrollTo().performClick()
         compose.onNodeWithText(text(EditorR.string.tool_stroke_eraser)).assertIsSelected()
+    }
+
+    @Test
+    fun thePixelEraserCutsAStrokeIntoTwoAndUndoRestoresIt() {
+        newNote()
+        compose.mouseStroke(from = Offset(100f, 300f), to = Offset(300f, 300f))
+        compose.assertInkCount(1)
+        compose.onNodeWithText(text(EditorR.string.tool_pixel_eraser)).performScrollTo().performClick()
+        // The eraser reacts to the points it reports, so the path steps across the stroke.
+        compose.mousePath(
+            listOf(
+                Offset(200f, 280f),
+                Offset(200f, 290f),
+                Offset(200f, 300f),
+                Offset(200f, 310f),
+                Offset(200f, 320f),
+            ),
+        )
+        compose.assertInkCount(2)
+        compose.onNodeWithContentDescription(text(EditorR.string.action_undo)).performClick()
+        compose.assertInkCount(1)
     }
 
     @Test
