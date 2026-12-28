@@ -1,6 +1,7 @@
 package io.github.goldggs.foliumnotes
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
@@ -8,6 +9,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.goldggs.foliumnotes.feature.editor.INK_CANVAS_TAG
 import org.junit.Rule
@@ -37,7 +39,9 @@ class DrawEraseUndoRestartTest {
         compose.mouseStroke(from = Offset(100f, 300f), to = Offset(300f, 300f))
         compose.assertInkCount(1)
 
-        compose.onNodeWithText(text(EditorR.string.tool_stroke_eraser)).performClick()
+        // The tool row scrolls sideways, so bring the chip on screen and check it took the tap.
+        compose.onNodeWithText(text(EditorR.string.tool_stroke_eraser)).performScrollTo().performClick()
+        compose.onNodeWithText(text(EditorR.string.tool_stroke_eraser)).assertIsSelected()
         compose.mouseStroke(from = Offset(150f, 300f), to = Offset(250f, 300f))
         compose.assertInkCount(0)
 
