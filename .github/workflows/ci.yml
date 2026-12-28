@@ -81,6 +81,16 @@ jobs:
           arch: x86_64
           target: google_apis
           script: ./gradlew connectedDebugAndroidTest --stacktrace
+      - name: Upload instrumented test results (XML and HTML) when a test fails
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: instrumented-test-results
+          path: |
+            **/build/outputs/androidTest-results/connected/**/*.xml
+            **/build/reports/androidTests/connected/**
+          if-no-files-found: warn
+          retention-days: 14
 
   signing-dry-run:
     name: Signing pipeline dry run (throwaway key)

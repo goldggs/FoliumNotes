@@ -7,13 +7,25 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.UUID
 
-/**
- * Writes [text] to [target] so that a crash leaves either the old file or the new file, never a mix.
- * The data goes to a temp file in the same directory, is flushed to disk, and is then renamed over the target.
- */
+/** Writes [text] as UTF-8 to [target] atomically. See [writeBytesAtomically]. */
 internal fun writeAtomically(
     target: File,
     text: String,
+) {
+    writeBytesAtomically(target, text.toByteArray(Charsets.UTF_8))
+}
+
+/**
+ * Writes [bytes] to [target] atomically: a temp file in the same folder is written and flushed to disk, then
+ * renamed over the target. A crash leaves either the old file or the new file, never a mix.
+ *
+ * [beforeMove] runs after the temp file is safely on disk and before the rename. Tests use it to simulate a
+ * crash at that point. Production code passes nothing.
+ */
+internal fun writeBytesAtomically(
+    target: File,
+    bytes: ByteArray,
+    beforeMove: () -> Unit = {},
 ) {
     val parent = requireNotNull(target.parentFile) { "Target has no parent directory" }
     if (!parent.isDirectory && !parent.mkdirs()) {
@@ -22,10 +34,11 @@ internal fun writeAtomically(
     val temp = File(parent, "${target.name}.${UUID.randomUUID()}.tmp")
     try {
         FileOutputStream(temp).use { stream ->
-            stream.write(text.toByteArray(Charsets.UTF_8))
+            stream.write(bytes)
             stream.flush()
             stream.fd.sync()
         }
+        beforeMove()
         Files.move(
             temp.toPath(),
             target.toPath(),

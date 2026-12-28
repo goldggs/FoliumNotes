@@ -356,7 +356,7 @@ public class LibraryStore(
         return NameRules.normalize(name)
     }
 
-    private companion object {
+    internal companion object {
         const val FORMAT_FILE = "format.json"
         const val FOLDERS_DIR = "folders"
         const val NOTES_DIR = "notes"
@@ -367,12 +367,12 @@ public class LibraryStore(
 }
 
 /** Raised inside the store to stop an operation with a known reason. Converted to Outcome.Failure. */
-private class LibraryFailure(
+internal class LibraryFailure(
     val reason: FailureReason,
 ) : RuntimeException(reason.name)
 
 @Suppress("SwallowedException") // Raw exception text is never shown to users (spec 11); only the category is kept.
-private inline fun <T> guarded(block: () -> T): Outcome<T> =
+internal inline fun <T> guarded(block: () -> T): Outcome<T> =
     try {
         Outcome.Success(block())
     } catch (failure: LibraryFailure) {

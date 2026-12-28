@@ -1,43 +1,42 @@
 # Status
 
-Last updated by the build run on branch `phase/01-library`.
+Last updated on branch `phase/02-editor`, head `9bd6e62`. Phase 2 (editor) CI green on `9bd6e62`. Pull request #21 is being marked ready.
 
 ## Current state
 
-- Phase 1 (library) is complete. Gate met in CI on commit `e5b7db1`.
-- Pull request: #20 (base `main`). Marked ready and merged once the docs commit on this branch passed CI.
-- CI run `52179794081` on `e5b7db1`: all three jobs passed (after one re-run of the emulator job, see below).
-  - Build, lint, unit tests: success (ktlint, detekt, Android Lint, unit tests, including the 5,000-note scale test, the rebuild-safety test, and the Turbine ViewModel tests).
-  - Instrumented tests (emulator): success (library Compose tests, index instrumented tests, end-to-end open-note test).
-  - Signing pipeline dry run (throwaway key): success.
+- Phase 1 (library): done and merged into `main` as `798692b` (PR #20).
+- Phase 2 (editor): CI green on `9bd6e62`.
+  - CI green on `609c20e` (run `52382239672`): static checks (ktlint, detekt, lint, unit tests), instrumented emulator tests, build, and signing dry run all succeed.
+  - Fixed: `InkCanvas.trackPointer` read `positionChanged()` after `consume()`, which cleared the move delta. Every stroke kept only its first point, so erasers never hit ink. The change is read before consuming. The erase, undo, and restart instrumented test `DrawEraseUndoRestartTest` now passes with real assertions.
+  - Colour palette: eight default colours, recently used colours first, custom colour by six-digit hex, 48 dp swatches with TalkBack labels.
+  - Verified in code and tests: ink format v1 codec with unknown pen IDs drawn as ballpoint (`InkCodecTest`), atomic write crash test (`AtomicFileTest`), lasso (`LassoTest`), undo and redo sequences (`InkHistoryTest`, `EditorViewModelTest`), `docs/FORMAT.md` ink byte layout.
+  - Library fake: `FakeLibraryRepository` implements `LibraryRepository` only, so it needs no `PageRepository` changes.
+  - Diagnostics removed: `GestureDiagnosticTest.kt` deleted, debug fields and semantics block removed from `InkCanvas.kt`.
+- Phase 3 (PDF): not started.
+- Phases 4 to 7b: not started.
 
-## Phase 1 (library): done
+## Phase 2 checks
 
-- `core:storage` Room index (D48 to D50). The index is the read path for listing and search. It rebuilds from the files when it is stale or its ids do not match the directories. A JVM test proves a rebuild never deletes or rewrites source files.
-- `core:storage` `LibraryStore`: atomic file writes, the format reader and writer, and the scale test (5,000 notes listed and searched within budget).
-- `core:data` `FileLibraryRepository`: Hilt singleton with one index database, and a public test-seam constructor (D51, D52).
-- `feature:library`: `LibraryViewModel` with Turbine tests, and `LibraryScreen` (list and grid, search, sort, folders, notes, dialogs, snackbar). Opening a note emits its id to the host (D53).
-- `feature:editor`: placeholder editor (title and a "canvas unavailable" message only). Real editing is Phase 2.
-- `app`: `MainActivity` hosts the library and the editor, with the opened note saved across configuration changes.
-- Tests: Compose tests for the library (empty state, folder navigation, note open) and an end-to-end test from library to editor and back (D54).
+Checked against code and CI on `9bd6e62` (run `52408693992`), where static checks, all 11 instrumented tests, the build, and the signing dry run pass:
 
-### Fixes made while bringing Phase 1 to green
+- Six pens with pressure, taper, and finishes; `docs/FORMAT.md` matches `InkCodec` (little-endian, header 10 bytes, stroke 14, point 20) and the pen table.
+- Stroke and pixel erasers are separate tools. The pixel eraser split is device-tested (`PensAndToolsTest`).
+- Ruler: move, rotate with two fingers, hide, snap (`SNAP_PAGE_MM`), mm and cm (device-tested).
+- Lasso: move, duplicate, delete, recolour, each undoable (`LassoAndPagesTest`).
+- Pages: add, copy, move, delete with confirmation (`LassoAndPagesTest`); thumbnails and page list in `PageSheet`.
+- Templates blank, lined, grid, dotted: `TemplateRules` with unit tests.
+- Zoom and palm rejection: `ViewAndPalmTest`. Finger pans and does not draw by default (`OpenNoteTest`).
+- Autosave: debounced, flushed on `ON_STOP` (`EditorScreen`).
+- Draw, erase, undo, restart: `DrawEraseUndoRestartTest`.
 
-- Missing `getValue` import for delegated state in `EditorScreen`.
-- Room's `MultiInstanceInvalidationService` is removed from the merged manifest, because background services are not allowed (D55).
-- Compose test rules moved to `junit4.v2`, because `-Werror` makes deprecation warnings fatal.
-- One emulator job failed on Maven Central HTTP 429 (Too Many Requests) while resolving `kotlinx-serialization-json`. This is a registry rate limit, not a code failure. The failed job was re-run and passed.
+Not audited in this pass: a visual comparison of pen rendering on a device, and a full TalkBack and 48 dp sweep of every control added in Phase 2. These are noted in the PR.
 
-## Phases 2 to 10
+## Next steps
 
-Phase 2 (editor) starts on `phase/02-editor` after the merge. The order follows the continuation brief.
+1. Mark PR #21 ready, merge it, and update this file.
+2. Start Phase 3 (PDF, brief section 6) on `phase/03-pdf`.
 
-Phase 7b (suggestions) is in scope: a separate Worker in `suggestions-relay/`, with a token limited to Discussions, posting to the "Ideas" category. It is built and tested without owner-supplied IDs, and placeholders stay visible.
+## Known gaps
 
-## Deferred to the owner
-
-- Relay deployment (`suggestions-relay/`). Not deployed. It does not block any phase or the release.
-
-## Standing rules in force
-
-- No emojis, no em dashes, no AI features, no secrets in the repo, no tag before Phase 10.
+- Pen rendering has not been compared with the design reference on a device.
+- The TalkBack and 48 dp sweep covers the new palette and pen controls only as far as the code and tests show.

@@ -38,8 +38,14 @@ public interface LibraryIndex {
     /** Inserts or replaces one folder row. */
     public fun putFolder(folder: Folder)
 
-    /** Inserts or replaces one note row. */
+    /** Inserts or replaces one note row. Keeps the stored page count. */
     public fun putNote(note: Note)
+
+    /** Sets the page count of one indexed note. Called after its page index is written (spec 7.4). */
+    public fun setPageCount(
+        id: NodeId,
+        count: Int,
+    )
 
     /** Removes one folder row. Does not touch files. */
     public fun removeFolder(id: NodeId)

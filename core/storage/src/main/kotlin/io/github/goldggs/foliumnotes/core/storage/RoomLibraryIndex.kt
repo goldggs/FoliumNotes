@@ -47,10 +47,11 @@ public class RoomLibraryIndex(
     ) = db {
         database.runInTransaction(
             Runnable {
+                val counts = notes.associate { it.id.value to (dao.pageCount(it.id.value) ?: 0) }
                 dao.clearNotes()
                 dao.clearFolders()
                 dao.upsertFolders(folders.map { it.toRow() })
-                dao.upsertNotes(notes.map { it.toRow() })
+                dao.upsertNotes(notes.map { it.toRow(counts[it.id.value] ?: 0) })
                 dao.upsertState(IndexStateRow(STATE_ID, false))
             },
         )
@@ -62,7 +63,12 @@ public class RoomLibraryIndex(
 
     override fun putFolder(folder: Folder) = db { dao.upsertFolder(folder.toRow()) }
 
-    override fun putNote(note: Note) = db { dao.upsertNote(note.toRow()) }
+    override fun putNote(note: Note) = db { dao.upsertNote(note.toRow(dao.pageCount(note.id.value) ?: 0)) }
+
+    override fun setPageCount(
+        id: NodeId,
+        count: Int,
+    ) = db { dao.setPageCount(id.value, count) }
 
     override fun removeFolder(id: NodeId) = db { dao.deleteFolder(id.value) }
 
@@ -155,7 +161,7 @@ private fun FolderRow.toModel(): Folder =
         modified = modified,
     )
 
-private fun Note.toRow(): NoteRow =
+private fun Note.toRow(pageCount: Int): NoteRow =
     NoteRow(
         id = id.value,
         folderId = folderId?.value,
@@ -164,7 +170,7 @@ private fun Note.toRow(): NoteRow =
         kind = kind.name,
         created = created,
         modified = modified,
-        pageCount = 0,
+        pageCount = pageCount,
     )
 
 private fun NoteRow.toModel(): Note =
@@ -189,8 +195,8 @@ internal data class FolderRow(
 )
 
 /**
- * One note row. [pageCount] is part of the index contract (spec 7.4). It stays 0 until pages exist in
- * Phase 2, and that phase must fill it in (D49).
+ * One note row. [pageCount] is part of the index contract (spec 7.4). The page store sets it through
+ * [LibraryIndex.setPageCount] (D49), and plain note writes keep the stored value.
  */
 @Entity(tableName = "notes", indices = [Index("folderId"), Index("titleKey")])
 internal data class NoteRow(
@@ -253,6 +259,15 @@ internal interface LibraryIndexDao {
 
     @Query("SELECT * FROM folders WHERE id = :id")
     fun folder(id: String): FolderRow?
+
+    @Query("SELECT pageCount FROM notes WHERE id = :id")
+    fun pageCount(id: String): Int?
+
+    @Query("UPDATE notes SET pageCount = :count WHERE id = :id")
+    fun setPageCount(
+        id: String,
+        count: Int,
+    )
 
     @Query("SELECT * FROM notes WHERE id = :id")
     fun note(id: String): NoteRow?

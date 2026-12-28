@@ -27,12 +27,14 @@ relay/               Cloudflare Worker for bug reports (TypeScript, not part of 
 
 | Module | State |
 |---|---|
-| :app | Shell only. Launches, shows the library empty state. |
+| :app | Thin shell. Hosts the library and the editor. |
 | :core:model | Folder, Note, NodeId, SortOrder, ConflictNames (tested). |
 | :core:common | Outcome and FailureReason. |
 | :core:designsystem | Theme, palette, Literata type scale, shapes, spacing, shared EmptyState. |
 | :core:navigation | Route contract. |
-| :feature:library | Empty state only. Content, Error, and Loading states are placeholders. |
+| :feature:library | Folders, notes, search, sort, dialogs, and note open. |
+| :feature:editor | Page canvas with pen, eraser, undo, and redo. Ink is in memory until page saving lands. |
+| :core:ink | Stroke model, ink format version 1 codec, undo history, eraser hit test (tested). |
 | All other modules | Empty skeletons with their convention plugins applied. |
 
 ## Rules enforced (spec 2.1)

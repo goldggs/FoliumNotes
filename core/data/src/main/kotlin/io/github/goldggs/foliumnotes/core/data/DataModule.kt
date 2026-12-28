@@ -14,6 +14,10 @@ public abstract class DataModule {
     public abstract fun bindLibraryRepository(impl: FileLibraryRepository): LibraryRepository
 
     @Binds
+    /** Pages use the same file-backed repository, so both share one index. */
+    public abstract fun bindPageRepository(impl: FileLibraryRepository): PageRepository
+
+    @Binds
     /** Uses the SharedPreferences-backed choices. */
     public abstract fun bindLibraryPreferences(impl: SharedLibraryPreferences): LibraryPreferences
 }
