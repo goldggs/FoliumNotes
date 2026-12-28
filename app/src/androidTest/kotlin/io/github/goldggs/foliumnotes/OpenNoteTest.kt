@@ -48,7 +48,8 @@ class OpenNoteTest {
         compose.waitUntilAtLeastOneExists(hasText(title))
         compose.onAllNodesWithText(title).onFirst().performClick()
 
-        compose.waitUntilExactlyOneExists(hasTestTag(INK_CANVAS_TAG))
+        // Opening creates or reads the first page on disk. Allow longer than the 1 s default on a slow emulator.
+        compose.waitUntilExactlyOneExists(hasTestTag(INK_CANVAS_TAG), timeoutMillis = PAGE_LOAD_TIMEOUT_MS)
         compose.onNodeWithTag(INK_CANVAS_TAG).performTouchInput { swipe(center, center + Offset(200f, 0f)) }
         compose.onNodeWithContentDescription(text(EditorR.string.action_undo)).assertIsEnabled()
         compose.onNodeWithContentDescription(text(EditorR.string.action_back)).performClick()
@@ -57,3 +58,5 @@ class OpenNoteTest {
         compose.onAllNodesWithText(title).onFirst().assertIsDisplayed()
     }
 }
+
+private const val PAGE_LOAD_TIMEOUT_MS: Long = 10_000L

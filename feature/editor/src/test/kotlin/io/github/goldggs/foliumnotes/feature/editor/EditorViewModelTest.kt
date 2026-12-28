@@ -59,6 +59,7 @@ class EditorViewModelTest {
     private class FakePages : PageRepository {
         val counts = HashMap<NodeId, Int>()
         val ink = HashMap<Pair<NodeId, Int>, List<InkStroke>>()
+        val templates = HashMap<Pair<NodeId, Int>, PageTemplate>()
         var failSaves = false
 
         override suspend fun pageCount(noteId: NodeId): Outcome<Int> = Outcome.Success(counts[noteId] ?: 0)
@@ -67,7 +68,13 @@ class EditorViewModelTest {
             noteId: NodeId,
             number: Int,
         ): Outcome<InkPage> =
-            Outcome.Success(InkPage(number.toString(), PageTemplate.BLANK, ink[noteId to number].orEmpty()))
+            Outcome.Success(
+                InkPage(
+                    number.toString(),
+                    templates[noteId to number] ?: PageTemplate.BLANK,
+                    ink[noteId to number].orEmpty(),
+                ),
+            )
 
         override suspend fun addPage(
             noteId: NodeId,
@@ -75,6 +82,7 @@ class EditorViewModelTest {
         ): Outcome<Int> {
             val number = (counts[noteId] ?: 0) + 1
             counts[noteId] = number
+            templates[noteId to number] = template
             return Outcome.Success(number)
         }
 
