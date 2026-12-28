@@ -545,12 +545,15 @@ private fun CustomColorDialog(
 }
 
 private const val HEX_LENGTH = 6
+private const val HEX_RADIX = 16
+private const val RGB_MASK = 0xFFFFFF
+private const val OPAQUE_ALPHA = 0xFF000000L
 
-private fun colorHex(argb: Int): String = "#%06X".format(argb and 0xFFFFFF)
+private fun colorHex(argb: Int): String = "#%06X".format(argb and RGB_MASK)
 
 private fun parseHex(text: String): Int? =
     if (text.length == HEX_LENGTH && text.all { it.isDigit() || it.uppercaseChar() in 'A'..'F' }) {
-        (0xFF000000L or text.toLong(16)).toInt()
+        (OPAQUE_ALPHA or text.toLong(HEX_RADIX)).toInt()
     } else {
         null
     }
