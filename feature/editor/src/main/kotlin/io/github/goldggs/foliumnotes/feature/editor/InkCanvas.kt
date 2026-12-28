@@ -33,10 +33,12 @@ private const val FULL_PRESSURE: Float = 1f
  * The drawing surface for one page. The pen adds a stroke on finger up. The eraser removes strokes under
  * the finger and reports the end of the gesture so the whole erase is one undo step.
  */
+@Suppress("LongParameterList") // The canvas takes its drawing state, its tool, and three gesture callbacks.
 @Composable
 fun InkCanvas(
     strokes: List<InkStroke>,
     tool: InkTool,
+    pen: PenType,
     onStroke: (InkStroke) -> Unit,
     onEraseAt: (Float, Float) -> Unit,
     onEraseEnd: () -> Unit,
@@ -51,7 +53,7 @@ fun InkCanvas(
         modifier =
             modifier
                 .testTag(INK_CANVAS_TAG)
-                .pointerInput(tool) {
+                .pointerInput(tool, pen) {
                     var firstUptime: Long? = null
                     detectDragGestures(
                         onDragStart = { offset ->
@@ -94,7 +96,7 @@ fun InkCanvas(
         drawRect(Color.White)
         strokes.forEach { drawInk(it) }
         if (live.isNotEmpty()) {
-            drawInk(InkStroke(PenType.BALLPOINT.id, INK_COLOR_ARGB, PEN_WIDTH_PX, live))
+            drawInk(InkStroke(pen.id, INK_COLOR_ARGB, PEN_WIDTH_PX, live))
         }
     }
 }
@@ -108,7 +110,7 @@ private fun finishGesture(
     when (tool) {
         InkTool.PEN ->
             if (points.isNotEmpty()) {
-                onStroke(InkStroke(PenType.BALLPOINT.id, INK_COLOR_ARGB, PEN_WIDTH_PX, points))
+                onStroke(InkStroke(pen.id, INK_COLOR_ARGB, PEN_WIDTH_PX, points))
             }
         InkTool.ERASER -> onEraseEnd()
     }

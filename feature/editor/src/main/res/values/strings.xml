@@ -7,4 +7,15 @@
     <string name="action_undo">Undo</string>
     <string name="action_redo">Redo</string>
     <string name="note_open_failed">This note could not be opened. Nothing was changed.</string>
+    <string name="action_previous_page">Previous page</string>
+    <string name="action_next_page">Next page</string>
+    <string name="action_add_page">Add page</string>
+    <string name="page_label">Page %1$d of %2$d</string>
+    <string name="save_failed">Your last change could not be saved to disk.</string>
+    <string name="pen_ballpoint">Ballpoint</string>
+    <string name="pen_fountain">Fountain</string>
+    <string name="pen_pencil">Pencil</string>
+    <string name="pen_marker">Marker</string>
+    <string name="pen_highlighter">Highlighter</string>
+    <string name="pen_brush">Brush</string>
 </resources>

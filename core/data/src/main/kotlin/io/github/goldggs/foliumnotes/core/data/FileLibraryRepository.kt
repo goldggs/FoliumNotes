@@ -4,6 +4,9 @@ import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.goldggs.foliumnotes.core.common.Outcome
 import io.github.goldggs.foliumnotes.core.common.SystemTimeSource
+import io.github.goldggs.foliumnotes.core.ink.InkPage
+import io.github.goldggs.foliumnotes.core.ink.InkStroke
+import io.github.goldggs.foliumnotes.core.ink.PageTemplate
 import io.github.goldggs.foliumnotes.core.model.DeleteSummary
 import io.github.goldggs.foliumnotes.core.model.Folder
 import io.github.goldggs.foliumnotes.core.model.FolderContents
@@ -12,6 +15,7 @@ import io.github.goldggs.foliumnotes.core.model.Note
 import io.github.goldggs.foliumnotes.core.model.SearchResults
 import io.github.goldggs.foliumnotes.core.model.SearchScope
 import io.github.goldggs.foliumnotes.core.storage.LibraryStore
+import io.github.goldggs.foliumnotes.core.storage.PageStore
 import io.github.goldggs.foliumnotes.core.storage.RoomLibraryIndex
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -29,18 +33,15 @@ import javax.inject.Singleton
 @Singleton
 public class FileLibraryRepository private constructor(
     private val store: LibraryStore,
-) : LibraryRepository {
+    private val pages: PageStore,
+) : LibraryRepository, PageRepository {
     /** Production constructor: the library under the app's files folder, indexed in the app's databases folder. */
     @Inject
     public constructor(
         @ApplicationContext context: Context,
-    ) : this(
-        LibraryStore(
-            root = File(context.filesDir, LIBRARY_DIR),
-            time = SystemTimeSource,
-            index = RoomLibraryIndex(context),
-        ),
-    )
+    ) : this(productionParts(context))
+
+    private constructor(parts: Parts) : this(parts.store, parts.pages)
 
     /**
      * Test seam: a repository over an explicit library folder and index database. Tests use this so that each
@@ -50,13 +51,25 @@ public class FileLibraryRepository private constructor(
         context: Context,
         root: File,
         indexDatabaseName: String,
-    ) : this(
-        LibraryStore(
-            root = root,
-            time = SystemTimeSource,
-            index = RoomLibraryIndex(context, indexDatabaseName),
-        ),
-    )
+    ) : this(partsFor(root, RoomLibraryIndex(context, indexDatabaseName)))
+
+    override suspend fun pageCount(noteId: NodeId): Outcome<Int> = onIo { pages.pageCount(noteId) }
+
+    override suspend fun loadPage(
+        noteId: NodeId,
+        number: Int,
+    ): Outcome<InkPage> = onIo { pages.loadPage(noteId, number) }
+
+    override suspend fun addPage(
+        noteId: NodeId,
+        template: PageTemplate,
+    ): Outcome<Int> = onIo { pages.addPage(noteId, template) }
+
+    override suspend fun saveInk(
+        noteId: NodeId,
+        number: Int,
+        strokes: List<InkStroke>,
+    ): Outcome<Unit> = onIo { pages.saveInk(noteId, number, strokes) }
 
     override suspend fun contents(folderId: NodeId?): Outcome<FolderContents> = onIo { store.contents(folderId) }
 
@@ -112,5 +125,24 @@ public class FileLibraryRepository private constructor(
 
     private companion object {
         const val LIBRARY_DIR = "library"
+
+        /** One index shared by the library and the pages, so the index database is opened once. */
+        fun productionParts(context: Context): Parts =
+            partsFor(File(context.filesDir, LIBRARY_DIR), RoomLibraryIndex(context))
+
+        fun partsFor(
+            root: File,
+            index: RoomLibraryIndex,
+        ): Parts =
+            Parts(
+                store = LibraryStore(root = root, time = SystemTimeSource, index = index),
+                pages = PageStore(root, index),
+            )
     }
 }
+
+/** The store and page store of one library, built over one shared index. */
+private class Parts(
+    val store: LibraryStore,
+    val pages: PageStore,
+)
