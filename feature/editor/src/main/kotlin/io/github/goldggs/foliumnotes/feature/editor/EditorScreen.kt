@@ -58,6 +58,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -391,7 +392,7 @@ private fun SelectionRow(
         verticalAlignment = CenterVertically,
     ) {
         Text(
-            text = stringResource(R.string.selection_count, ready.selection.size),
+            text = pluralStringResource(R.plurals.selection_count, ready.selection.size, ready.selection.size),
             modifier = Modifier.padding(end = 8.dp),
         )
         TextButton(onClick = viewModel::duplicateSelection) { Text(stringResource(R.string.action_duplicate)) }

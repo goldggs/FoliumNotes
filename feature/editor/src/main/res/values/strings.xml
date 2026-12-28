@@ -30,7 +30,10 @@
     <string name="eraser_small">Small</string>
     <string name="eraser_medium">Medium</string>
     <string name="eraser_large">Large</string>
-    <string name="selection_count">%1$d selected</string>
+    <plurals name="selection_count">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
     <string name="action_duplicate">Duplicate</string>
     <string name="action_delete">Delete</string>
     <string name="action_clear_selection">Clear selection</string>
