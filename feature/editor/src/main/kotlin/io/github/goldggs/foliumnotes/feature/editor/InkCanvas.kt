@@ -119,20 +119,8 @@ internal fun InkCanvas(
                         view.value = CanvasTransform.fitWidth(size.width.toFloat())
                     }
                 }.testTag(INK_CANVAS_TAG)
-                .semantics {
-                    val first = input.strokes.firstOrNull()?.points
-                    val span =
-                        if (first.isNullOrEmpty()) {
-                            "none"
-                        } else {
-                            first.joinToString(
-                                prefix = "n${first.size}:",
-                                separator = " ",
-                            ) { "(${it.x.toInt()},${it.y.toInt()})" }
-                        }
-                    contentDescription =
-                        inkCountDescription(input.strokes.size) + " " + gestures.debug + " span=" + span
-                }.pointerInput(Unit) {
+                .semantics { contentDescription = inkCountDescription(input.strokes.size) }
+                .pointerInput(Unit) {
                     detectTapGestures(onDoubleTap = { gestures.fitWidth() })
                 }.pointerInput(Unit) {
                     awaitEachGesture { with(gestures) { onGesture() } }
@@ -169,9 +157,6 @@ private class CanvasGestures(
     private val input: State<InkCanvasInput>,
     private val actions: State<InkCanvasActions>,
 ) {
-    /** DIAGNOSTIC: last gesture steps, shown in the canvas description. */
-    var debug: String = ""
-
     fun fitWidth() {
         val width = viewSize.value.width.toFloat()
         if (width > 0f) view.value = CanvasTransform.fitWidth(width)
@@ -191,7 +176,6 @@ private class CanvasGestures(
         down: PointerInputChange,
         v: CanvasTransform,
     ) {
-        debug = "draw ${input.value.tool}"
         when (input.value.tool) {
             InkTool.PEN -> penStroke(down, v)
             InkTool.STROKE_ERASER, InkTool.PIXEL_ERASER -> erase(down, v)
@@ -226,7 +210,6 @@ private class CanvasGestures(
         v: CanvasTransform,
     ) {
         fun eraseAt(change: PointerInputChange) {
-            debug += " erase(${v.pageX(change.position.x).toInt()},${v.pageY(change.position.y).toInt()})"
             actions.value.onErase(v.pageX(change.position.x), v.pageY(change.position.y))
         }
         eraseAt(down)
@@ -326,9 +309,11 @@ private class CanvasGestures(
         while (true) {
             val event = awaitPointerEvent()
             val change = event.changes.firstOrNull { it.id == down.id } ?: return
+            // Read the move before consuming: consuming clears the change's position delta.
+            val moved = change.positionChanged()
             change.consume()
             if (!change.pressed) return
-            if (change.positionChanged()) onMove(change)
+            if (moved) onMove(change)
         }
     }
 

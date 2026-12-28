@@ -2,7 +2,6 @@ package io.github.goldggs.foliumnotes
 
 import android.content.Context
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasContentDescription
@@ -72,7 +71,3 @@ fun ComposeTestRule.assertInkCount(count: Int) {
 fun ComposeTestRule.libraryOrEditorShown(title: String): Boolean =
     onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty() ||
         onAllNodesWithTag(INK_CANVAS_TAG).fetchSemanticsNodes().isNotEmpty()
-
-/** The canvas's ink count as its accessibility text, for failure messages. */
-fun ComposeTestRule.inkDescription(): String =
-    onNodeWithTag(INK_CANVAS_TAG).fetchSemanticsNode().config[SemanticsProperties.ContentDescription].joinToString()

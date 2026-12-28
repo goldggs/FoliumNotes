@@ -7,10 +7,8 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.goldggs.foliumnotes.feature.editor.INK_CANVAS_TAG
@@ -45,29 +43,6 @@ class DrawEraseUndoRestartTest {
         compose.onNodeWithText(text(EditorR.string.tool_stroke_eraser)).performScrollTo().performClick()
         compose.onNodeWithText(text(EditorR.string.tool_stroke_eraser)).assertIsSelected()
         compose.mouseStroke(from = Offset(150f, 300f), to = Offset(250f, 300f))
-        val afterDrag = compose.inkDescription()
-        // Diagnostic: a single press on the stroke, then the same drag with the pixel eraser.
-        compose.onNodeWithTag(INK_CANVAS_TAG).performMouseInput {
-            moveTo(Offset(200f, 300f))
-            press()
-            release()
-        }
-        val afterClick = compose.inkDescription()
-        compose.onNodeWithText(text(EditorR.string.tool_pixel_eraser)).performScrollTo().performClick()
-        compose.onNodeWithText(text(EditorR.string.tool_pixel_eraser)).assertIsSelected()
-        compose.mouseStroke(from = Offset(150f, 300f), to = Offset(250f, 300f))
-        val afterPixel = compose.inkDescription()
-        // Diagnostic: switch back to the pen and draw on a clear part of the page.
-        compose
-            .onAllNodesWithText(text(EditorR.string.tool_pen))
-            .onFirst()
-            .performScrollTo()
-            .performClick()
-        compose.mouseStroke(from = Offset(100f, 500f), to = Offset(300f, 500f))
-        val afterPen = compose.inkDescription()
-        check(afterDrag == "ink strokes 0" && afterClick == "ink strokes 0") {
-            "drag=$afterDrag click=$afterClick pixel=$afterPixel pen=$afterPen"
-        }
         compose.assertInkCount(0)
 
         compose.onNodeWithContentDescription(text(EditorR.string.action_undo)).performClick()
