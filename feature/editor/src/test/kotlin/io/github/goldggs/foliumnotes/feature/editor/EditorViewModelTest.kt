@@ -188,7 +188,7 @@ class EditorViewModelTest {
     fun addingAndTurningPagesKeepsEachPagesInk() {
         val vm = readyEditor()
         vm.addStroke(line(0f, 10f))
-        vm.addPage()
+        vm.addPage(PageTemplate.BLANK)
         assertThat(vm.ready().page).isEqualTo(2)
         assertThat(vm.ready().strokes).isEmpty()
         assertThat(vm.ready().canUndo).isFalse()
@@ -199,6 +199,15 @@ class EditorViewModelTest {
         assertThat(vm.ready().strokes).hasSize(1)
         vm.nextPage()
         assertThat(vm.ready().strokes).hasSize(1)
+    }
+
+    @Test
+    fun theChosenTemplateBelongsToTheNewPage() {
+        val vm = readyEditor()
+        vm.addPage(PageTemplate.GRID)
+        assertThat(vm.ready().template).isEqualTo(PageTemplate.GRID)
+        vm.previousPage()
+        assertThat(vm.ready().template).isEqualTo(PageTemplate.BLANK)
     }
 
     @Test

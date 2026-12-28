@@ -39,6 +39,7 @@ public class EditorViewModel
         private var loadedTitle: String? = null
         private var tool: InkTool = InkTool.PEN
         private var pen: PenType = PenType.BALLPOINT
+        private var colorArgb: Int = InkColors.ALL.first()
         private var pageNumber: Int = 0
         private var pageCount: Int = 0
         private var pageTemplate: PageTemplate = PageTemplate.BLANK
@@ -159,12 +160,18 @@ public class EditorViewModel
             viewModelScope.launch { openPage(pageNumber - 1) }
         }
 
-        /** Adds a blank page at the end and opens it. */
-        public fun addPage() {
+        /** Chooses the colour for the next pen stroke. */
+        public fun selectColor(argb: Int) {
+            colorArgb = argb
+            publish()
+        }
+
+        /** Adds a page with [template] at the end and opens it. */
+        public fun addPage(template: PageTemplate) {
             val id = noteId ?: return
             if (erasing != null) return
             viewModelScope.launch {
-                when (val outcome = pages.addPage(id, PageTemplate.BLANK)) {
+                when (val outcome = pages.addPage(id, template)) {
                     is Outcome.Success -> {
                         pageCount = outcome.value
                         openPage(outcome.value)
@@ -220,6 +227,7 @@ public class EditorViewModel
                     strokes = erasing ?: history.current,
                     tool = tool,
                     pen = pen,
+                    colorArgb = colorArgb,
                     canUndo = !busy && history.canUndo,
                     canRedo = !busy && history.canRedo,
                     page = pageNumber,
@@ -258,6 +266,7 @@ public sealed interface EditorUiState {
         public val strokes: List<InkStroke>,
         public val tool: InkTool,
         public val pen: PenType,
+        public val colorArgb: Int,
         public val canUndo: Boolean,
         public val canRedo: Boolean,
         public val page: Int,
