@@ -5,7 +5,9 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodes
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -144,7 +146,8 @@ class LassoAndPagesTest {
 
     // The page list is a bottom sheet with no back button. A tap on the scrim above it dismisses it.
     private fun dismissPageList() {
-        compose.onRoot().performTouchInput { click(Offset(width / 2f, 5f)) }
+        // The sheet is its own window, so there are two roots with the same bounds. Touches go to the top window.
+        compose.onAllNodes(isRoot()).onFirst().performTouchInput { click(Offset(width / 2f, 5f)) }
         compose.waitUntil(timeoutMillis = PAGE_LOAD_TIMEOUT_MS) {
             compose.onAllNodesWithText(text(EditorR.string.action_copy)).fetchSemanticsNodes().isEmpty()
         }
