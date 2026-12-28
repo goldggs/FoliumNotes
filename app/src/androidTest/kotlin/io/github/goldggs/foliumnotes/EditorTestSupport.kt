@@ -2,6 +2,7 @@ package io.github.goldggs.foliumnotes
 
 import android.content.Context
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.waitUntilAtLeastOneExists
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import io.github.goldggs.foliumnotes.feature.editor.INK_CANVAS_TAG
@@ -35,7 +37,12 @@ fun ComposeTestRule.createNoteAndOpen(
     onAllNodesWithText(context.getString(R.string.action_save)).onFirst().performClick()
     waitUntilAtLeastOneExists(hasText(title))
     onAllNodesWithText(title).onFirst().performClick()
-    waitUntilExactlyOneExists(hasTestTag(INK_CANVAS_TAG), timeoutMillis = PAGE_LOAD_TIMEOUT_MS)
+    try {
+        waitUntilExactlyOneExists(hasTestTag(INK_CANVAS_TAG), timeoutMillis = PAGE_LOAD_TIMEOUT_MS)
+    } catch (timeout: ComposeTimeoutException) {
+        // Show what the editor displayed instead, so the failure says why the canvas never came up.
+        throw AssertionError("The editor canvas never appeared. Screen was:\n" + onRoot().printToString(), timeout)
+    }
 }
 
 /** Draws one pen stroke with the mouse, which the canvas treats as a pen. Positions are relative to the canvas. */
