@@ -50,6 +50,9 @@ public class EditorViewModel
         private var widthStep: Int = DEFAULT_WIDTH_STEP
         private var pressureEnabled: Boolean = true
         private var colorArgb: Int = InkColors.ALL.first()
+
+        /** Colours chosen this session, most recent first. Not saved between sessions. */
+        private var recentColors: List<Int> = emptyList()
         private var eraserStep: Int = DEFAULT_ERASER_STEP
         private var ruler: Ruler = Ruler(centerX = PageGeometry.WIDTH / 2f, centerY = PageGeometry.HEIGHT / 3f)
         private var selection: Set<Int> = emptySet()
@@ -143,6 +146,7 @@ public class EditorViewModel
         /** Chooses the colour for the next pen stroke. With a selection, it also recolours the selection. */
         public fun selectColor(argb: Int) {
             colorArgb = argb
+            recentColors = (listOf(argb) + recentColors).distinct().take(RECENT_COLOR_COUNT)
             if (selection.isNotEmpty()) recolorSelection(argb) else publish()
         }
 
@@ -493,6 +497,7 @@ public class EditorViewModel
                     widthStep = widthStep,
                     pressureEnabled = pressureEnabled,
                     colorArgb = colorArgb,
+                    recentColors = recentColors,
                     eraserStep = eraserStep,
                     ruler = ruler,
                     selection = selection,
@@ -518,6 +523,7 @@ public class EditorViewModel
             /** Pause after the last change before saving. */
             const val SAVE_PAUSE_MS = 500L
             const val MIN_LASSO_POINTS = 3
+            const val RECENT_COLOR_COUNT = 6
             const val DUPLICATE_OFFSET = 5f * (PageGeometry.UNITS_PER_MM)
             const val DEFAULT_WIDTH_STEP = 2
             const val DEFAULT_ERASER_STEP = 1
@@ -554,6 +560,7 @@ public sealed interface EditorUiState {
         public val widthStep: Int,
         public val pressureEnabled: Boolean,
         public val colorArgb: Int,
+        public val recentColors: List<Int>,
         public val eraserStep: Int,
         public val ruler: Ruler,
         public val selection: Set<Int>,

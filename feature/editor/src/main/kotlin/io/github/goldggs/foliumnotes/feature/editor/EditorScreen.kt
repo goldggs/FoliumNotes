@@ -12,11 +12,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -40,6 +42,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -60,6 +63,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -262,13 +268,13 @@ private fun EditorBottomBar(
             InkTool.PEN -> {
                 PenRow(ready.pen, viewModel::selectPen)
                 WidthRow(ready.widthStep, ready.pressureEnabled, viewModel)
-                ColorPicker(ready.colorArgb, viewModel::selectColor)
+                ColorPicker(ready.colorArgb, ready.recentColors, viewModel::selectColor)
             }
             InkTool.STROKE_ERASER, InkTool.PIXEL_ERASER -> EraserRow(ready.eraserStep, viewModel::selectEraserSize)
             InkTool.LASSO ->
                 if (ready.selection.isNotEmpty()) {
                     SelectionRow(ready, viewModel)
-                    ColorPicker(ready.colorArgb, viewModel::selectColor)
+                    ColorPicker(ready.colorArgb, ready.recentColors, viewModel::selectColor)
                 }
             InkTool.RULER -> RulerRow(ready.ruler, viewModel)
         }
@@ -433,27 +439,121 @@ private fun RulerRow(
 @Composable
 private fun ColorPicker(
     selected: Int,
+    recent: List<Int>,
     onPick: (Int) -> Unit,
 ) {
+    var customOpen by remember { mutableStateOf(false) }
+    val recentFirst = (recent + InkColors.ALL).distinct()
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp),
         verticalAlignment = CenterVertically,
     ) {
-        InkColors.ALL.forEach { argb ->
-            val isSelected = argb == selected
-            Box(
-                modifier =
-                    Modifier
-                        .padding(end = 12.dp)
-                        .size(if (isSelected) 32.dp else 28.dp)
-                        .clip(CircleShape)
-                        .background(Color(argb))
-                        .border(width = 2.dp, color = MaterialTheme.colorScheme.outline, shape = CircleShape)
-                        .clickable { onPick(argb) },
-            )
+        recentFirst.forEach { argb ->
+            ColorSwatch(argb = argb, selected = argb == selected, onPick = onPick)
+        }
+        TextButton(
+            onClick = { customOpen = true },
+            modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+        ) {
+            Text(text = stringResource(R.string.color_custom))
         }
     }
+    if (customOpen) {
+        CustomColorDialog(
+            initial = selected,
+            onDismiss = { customOpen = false },
+            onPick = {
+                customOpen = false
+                onPick(it)
+            },
+        )
+    }
 }
+
+@Composable
+private fun ColorSwatch(
+    argb: Int,
+    selected: Boolean,
+    onPick: (Int) -> Unit,
+) {
+    val name = stringResource(R.string.color_swatch, colorHex(argb))
+    Box(
+        modifier =
+            Modifier
+                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                .padding(4.dp)
+                .semantics { contentDescription = name }
+                .clickable(role = Role.Button, onClick = { onPick(argb) }),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .size(if (selected) 36.dp else 32.dp)
+                    .clip(CircleShape)
+                    .background(Color(argb))
+                    .border(
+                        width = if (selected) 3.dp else 1.dp,
+                        color = MaterialTheme.colorScheme.outline,
+                        shape = CircleShape,
+                    ),
+        )
+    }
+}
+
+/** Lets the user set any colour by its six-digit hex value. */
+@Composable
+private fun CustomColorDialog(
+    initial: Int,
+    onDismiss: () -> Unit,
+    onPick: (Int) -> Unit,
+) {
+    var text by remember { mutableStateOf(colorHex(initial).removePrefix("#")) }
+    val parsed = parseHex(text)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = stringResource(R.string.color_custom)) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it.take(HEX_LENGTH).uppercase() },
+                    label = { Text(text = stringResource(R.string.color_hex_label)) },
+                    prefix = { Text(text = "#") },
+                    isError = parsed == null,
+                    singleLine = true,
+                    supportingText = {
+                        if (parsed == null) Text(text = stringResource(R.string.color_hex_invalid))
+                    },
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = parsed != null,
+                onClick = { parsed?.let(onPick) },
+            ) {
+                Text(text = stringResource(R.string.action_done))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(R.string.action_cancel))
+            }
+        },
+    )
+}
+
+private const val HEX_LENGTH = 6
+
+private fun colorHex(argb: Int): String = "#%06X".format(argb and 0xFFFFFF)
+
+private fun parseHex(text: String): Int? =
+    if (text.length == HEX_LENGTH && text.all { it.isDigit() || it.uppercaseChar() in 'A'..'F' }) {
+        (0xFF000000L or text.toLong(16)).toInt()
+    } else {
+        null
+    }
 
 @Composable
 private fun PageBar(

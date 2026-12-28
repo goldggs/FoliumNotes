@@ -11,5 +11,9 @@ public object InkColors {
             0xFF1E5BD8.toInt(),
             0xFFD0312D.toInt(),
             0xFF2E7D32.toInt(),
+            0xFFE8772E.toInt(),
+            0xFF7B3FA0.toInt(),
+            0xFF00838F.toInt(),
+            0xFF6D4C41.toInt(),
         )
 }

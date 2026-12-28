@@ -56,5 +56,10 @@
     <string name="page_delete_message">The page and its ink will be removed from the note.</string>
     <string name="action_confirm_delete">Delete</string>
     <string name="action_cancel">Cancel</string>
+    <string name="color_custom">Custom color</string>
+    <string name="color_swatch">Color %1$s</string>
+    <string name="color_hex_label">Hex value</string>
+    <string name="color_hex_invalid">Enter six hex digits, 0 to 9 and A to F</string>
+    <string name="action_done">Done</string>
     <string name="page_change_failed">That page change did not happen. Nothing was changed.</string>
 </resources>
