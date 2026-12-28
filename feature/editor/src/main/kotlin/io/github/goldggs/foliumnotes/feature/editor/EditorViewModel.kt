@@ -202,7 +202,8 @@ public class EditorViewModel
         public fun endGesture() {
             val finished = preview ?: return
             preview = null
-            if (finished !== history.current) commit(finished) else publish()
+            // A move keeps its strokes selected. Erasing clears the selection when it starts, so it stays empty.
+            if (finished !== history.current) commit(finished, newSelection = selection) else publish()
         }
 
         /** Makes the polygon's strokes the selection. A very small polygon (a tap) clears it. */

@@ -7,10 +7,12 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.onAllNodes
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -18,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.waitUntilAtLeastOneExists
@@ -42,7 +45,9 @@ fun ComposeTestRule.createNoteAndOpen(
     onAllNodesWithText(context.getString(R.string.action_save)).onFirst().performClick()
     // The name dialog is its own window. Wait until it is gone, or the row tap below lands on the dialog.
     waitUntilDoesNotExist(hasSetTextAction(), timeoutMillis = PAGE_LOAD_TIMEOUT_MS)
-    waitUntilAtLeastOneExists(hasText(title), timeoutMillis = PAGE_LOAD_TIMEOUT_MS)
+    // The library is a lazy list, so a new note may be below the fold. Scroll the list to it first.
+    waitUntil(timeoutMillis = PAGE_LOAD_TIMEOUT_MS) { onAllNodes(hasScrollAction()).fetchSemanticsNodes().isNotEmpty() }
+    onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText(title))
     onAllNodesWithText(title).onFirst().performClick()
     try {
         waitUntilExactlyOneExists(hasTestTag(INK_CANVAS_TAG), timeoutMillis = PAGE_LOAD_TIMEOUT_MS)

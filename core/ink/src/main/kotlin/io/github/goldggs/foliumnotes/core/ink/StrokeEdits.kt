@@ -89,7 +89,7 @@ public object PixelEraser {
         val qc = fx * fx + fy * fy - radius * radius
         if (qa == 0f) return if (qc <= 0f) 0f to 1f else null
         val qb = 2f * (fx * dx + fy * dy)
-        val disc = qb * qb - 4f * qa * qc
+        val disc = qb * qb - QUADRATIC_FOUR * qa * qc
         if (disc < 0f) return null
         val root = sqrt(disc)
         val enter = max((-qb - root) / (2f * qa), 0f)
@@ -120,6 +120,7 @@ public object PixelEraser {
     }
 
     private const val MIN_PIECE_POINTS: Int = 2
+    private const val QUADRATIC_FOUR: Float = 4f
 }
 
 /** Pieces of a stroke being cut. A run is a continuous part outside the eraser. */

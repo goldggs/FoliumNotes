@@ -109,10 +109,18 @@ class LassoAndPagesTest {
         openPageList()
         compose.onAllNodesWithText(text(EditorR.string.action_copy)).assertCountEquals(3)
         // The page list shows a thumbnail row per page with its own actions.
-        compose.onAllNodesWithText(text(EditorR.string.action_move_later)).onFirst().performClick()
+        compose
+            .onAllNodesWithText(text(EditorR.string.action_move_later))
+            .onFirst()
+            .performScrollTo()
+            .performClick()
 
         // Delete from the list: cancel keeps the page, confirm removes it. The list closes before the dialog.
-        compose.onAllNodesWithText(text(EditorR.string.action_delete_page)).onFirst().performClick()
+        compose
+            .onAllNodesWithText(text(EditorR.string.action_delete_page))
+            .onFirst()
+            .performScrollTo()
+            .performClick()
         // The list's window goes away after its hide animation. Wait for that, then the dialog must be visible.
         compose.waitUntil(timeoutMillis = PAGE_LOAD_TIMEOUT_MS) {
             compose.onAllNodesWithText(text(EditorR.string.action_copy)).fetchSemanticsNodes().isEmpty()
