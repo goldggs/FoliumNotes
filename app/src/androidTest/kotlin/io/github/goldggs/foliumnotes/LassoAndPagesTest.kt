@@ -1,11 +1,10 @@
 package io.github.goldggs.foliumnotes
 
+import android.view.KeyEvent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.click
-import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -14,7 +13,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.printToString
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Rule
@@ -143,10 +141,9 @@ class LassoAndPagesTest {
         compose.onAllNodesWithText(text(EditorR.string.action_copy)).assertCountEquals(2)
     }
 
-    // The page list is a bottom sheet with no back button. A tap on the scrim above it dismisses it.
+    // The page list is a bottom sheet with no back button. Back dismisses it, as it does for a user.
     private fun dismissPageList() {
-        // The sheet is its own window, so there are two roots with the same bounds. Touches go to the top window.
-        compose.onAllNodes(isRoot()).onFirst().performTouchInput { click(Offset(width / 2f, 5f)) }
+        InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
         compose.waitUntil(timeoutMillis = PAGE_LOAD_TIMEOUT_MS) {
             compose.onAllNodesWithText(text(EditorR.string.action_copy)).fetchSemanticsNodes().isEmpty()
         }
