@@ -102,8 +102,8 @@ class PageStoreTest {
         noteFolder()
         val store = pages()
         store.addPage(note, PageTemplate.BLANK).valueOrFail()
-        val ink = File(temp.root, "notes/${note.value}/ink/1.bin")
-        ink.parentFile.mkdirs()
+        val inkFolder = File(temp.root, "notes/${note.value}/ink").also { it.mkdirs() }
+        val ink = File(inkFolder, "1.bin")
         val damaged = byteArrayOf(0x46, 0x4E, 0x49, 0x4B, 0x01)
         ink.writeBytes(damaged)
 

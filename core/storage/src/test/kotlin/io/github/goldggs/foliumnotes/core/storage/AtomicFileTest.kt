@@ -19,7 +19,7 @@ class AtomicFileTest {
             // The simulated crash is expected.
         }
         assertThat(target.readBytes()).isEqualTo(byteArrayOf(1, 2, 3))
-        assertThat(target.parentFile.listFiles()!!.map { it.name }.filter { it.endsWith(".tmp") }).isEmpty()
+        assertThat(temp.root.listFiles().orEmpty().map { it.name }.filter { it.endsWith(".tmp") }).isEmpty()
     }
 
     @Test

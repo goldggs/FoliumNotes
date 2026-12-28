@@ -83,11 +83,11 @@ fun InkCanvas(
                             }
                         },
                         onDragEnd = {
-                            finishGesture(tool, live, currentStroke, currentEraseEnd)
+                            finishGesture(tool, pen, live, currentStroke, currentEraseEnd)
                             live = emptyList()
                         },
                         onDragCancel = {
-                            finishGesture(tool, live, currentStroke, currentEraseEnd)
+                            finishGesture(tool, pen, live, currentStroke, currentEraseEnd)
                             live = emptyList()
                         },
                     )
@@ -103,6 +103,7 @@ fun InkCanvas(
 
 private fun finishGesture(
     tool: InkTool,
+    pen: PenType,
     points: List<InkPoint>,
     onStroke: (InkStroke) -> Unit,
     onEraseEnd: () -> Unit,
