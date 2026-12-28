@@ -125,7 +125,10 @@ internal fun InkCanvas(
                         if (first.isNullOrEmpty()) {
                             "none"
                         } else {
-                            "(${first.first().x.toInt()},${first.first().y.toInt()})-(${first.last().x.toInt()},${first.last().y.toInt()})"
+                            first.joinToString(
+                                prefix = "n${first.size}:",
+                                separator = " ",
+                            ) { "(${it.x.toInt()},${it.y.toInt()})" }
                         }
                     contentDescription =
                         inkCountDescription(input.strokes.size) + " " + gestures.debug + " span=" + span
