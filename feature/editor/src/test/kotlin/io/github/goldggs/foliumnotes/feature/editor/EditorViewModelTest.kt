@@ -333,7 +333,8 @@ class EditorViewModelTest {
         vm.eraseAt(50f, 0f)
         vm.endErase()
         assertThat(vm.ready().strokes).hasSize(2)
-        assertThat(vm.ready().strokes.map { it.points.size }).containsExactly(3, 3).inOrder()
+        // Each piece keeps its own points plus the point where the eraser cut it.
+        assertThat(vm.ready().strokes.map { it.points.size }).containsExactly(4, 4).inOrder()
 
         vm.undo()
         assertThat(vm.ready().strokes).hasSize(1)

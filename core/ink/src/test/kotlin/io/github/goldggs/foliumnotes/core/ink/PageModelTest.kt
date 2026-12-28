@@ -12,9 +12,10 @@ class PageModelTest {
 
     @Test
     fun everyPenSurvivesAnInkFileRoundTrip() {
-        val strokes = PenType.entries.map { pen ->
-            InkStroke(pen.id, 0xFF112233.toInt(), pen.dynamics.widthSteps[2], listOf(InkPoint(1f, 2f, 0.5f, 3L)))
-        }
+        val strokes =
+            PenType.entries.map { pen ->
+                InkStroke(pen.id, 0xFF112233.toInt(), pen.dynamics.widthSteps[2], listOf(InkPoint(1f, 2f, 0.5f, 3L)))
+            }
         assertThat(InkCodec.decode(InkCodec.encode(strokes))).isEqualTo(strokes)
     }
 }

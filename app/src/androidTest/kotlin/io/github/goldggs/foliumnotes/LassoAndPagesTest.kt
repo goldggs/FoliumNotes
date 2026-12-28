@@ -9,8 +9,10 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.printToString
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Rule
 import org.junit.Test
@@ -64,9 +66,13 @@ class LassoAndPagesTest {
         compose.onNodeWithText(oneSelected()).assertIsDisplayed()
 
         // Dragging inside the selection moves it: its left edge moves by the drag, in page units.
+        compose.waitUntil(timeoutMillis = PAGE_LOAD_TIMEOUT_MS) { compose.canvasState().contains("selection") }
         val left = numberAfter(compose.canvasState(), "selection")
         compose.mouseStroke(from = Offset(200f, 300f), to = Offset(260f, 300f))
         compose.assertInkCount(1)
+        compose.waitUntil(timeoutMillis = PAGE_LOAD_TIMEOUT_MS) {
+            numberAfter(compose.canvasState(), "selection") != left
+        }
         val movedBy = numberAfter(compose.canvasState(), "selection") - left
         val expected = MOVE_PX * PAGE_WIDTH / compose.canvasSize().width
         check(abs(movedBy - expected) <= MOVE_TOLERANCE) { "Expected a move of $expected, was $movedBy" }
@@ -111,6 +117,8 @@ class LassoAndPagesTest {
         compose.waitUntil(timeoutMillis = PAGE_LOAD_TIMEOUT_MS) {
             compose.onAllNodesWithText(text(EditorR.string.action_copy)).fetchSemanticsNodes().isEmpty()
         }
+        val dialogShown = compose.onAllNodesWithText(text(EditorR.string.page_delete_title)).fetchSemanticsNodes()
+        check(dialogShown.isNotEmpty()) { "The delete dialog never opened:\n" + compose.onRoot().printToString() }
         compose.onNodeWithText(text(EditorR.string.page_delete_title)).assertIsDisplayed()
         compose.onNodeWithText(text(EditorR.string.action_cancel)).performClick()
         openPageList()

@@ -45,5 +45,4 @@ public class InkHistory<T>(
         current = redoSteps.removeLast()
         return true
     }
-
 }

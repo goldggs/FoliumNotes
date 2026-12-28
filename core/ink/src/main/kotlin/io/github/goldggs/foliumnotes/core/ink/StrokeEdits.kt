@@ -1,5 +1,9 @@
 package io.github.goldggs.foliumnotes.core.ink
 
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sqrt
+
 /**
  * Pixel eraser: removes the ink inside a circle and splits strokes where they are cut. Pure, no I/O.
  * Each call returns the same list instance when nothing changed, so the caller can tell.
@@ -26,7 +30,11 @@ public object PixelEraser {
         return if (changed) out else strokes
     }
 
-    /** Pieces that remain after the cut, or null when the stroke is untouched. */
+    /**
+     * Pieces that remain after the cut, or null when the stroke is untouched. Each segment is cut where it enters
+     * and leaves the circle, so a piece ends on the circle's edge. Segments that pass through the circle are
+     * cut even when both of their points are outside it.
+     */
     private fun cut(
         stroke: InkStroke,
         x: Float,
@@ -34,37 +42,103 @@ public object PixelEraser {
         radius: Float,
     ): List<InkStroke>? {
         val points = stroke.points
-        val inside = points.map { InkHitTest.distanceToSegment(x, y, it.x, it.y, it.x, it.y) <= radius }
-        val touchesSegment =
-            (0 until points.size - 1).any { i ->
-                InkHitTest.distanceToSegment(x, y, points[i].x, points[i].y, points[i + 1].x, points[i + 1].y) <= radius
-            }
-        if (inside.none { it } && !touchesSegment) return null
-
-        val runs = ArrayList<MutableList<InkPoint>>()
-        var run: MutableList<InkPoint>? = null
-        for (i in points.indices) {
-            val point = points[i]
-            if (inside[i]) {
-                run = null
+        if (points.size == 1) {
+            return if (distanceSquared(points[0], x, y) <= radius * radius) emptyList() else null
+        }
+        val pieces = Pieces()
+        var touched = false
+        for (i in 0 until points.size - 1) {
+            val a = points[i]
+            val b = points[i + 1]
+            val span = insideSpan(a, b, x, y, radius)
+            if (span == null) {
+                pieces.add(a)
+                pieces.add(b)
                 continue
             }
-            if (i > 0 && run != null) {
-                val previous = points[i - 1]
-                if (InkHitTest.distanceToSegment(x, y, previous.x, previous.y, point.x, point.y) <= radius) {
-                    run = null
-                }
+            touched = true
+            val (enter, leave) = span
+            if (enter > 0f) {
+                pieces.add(a)
+                pieces.add(between(a, b, enter))
+                pieces.breakRun()
             }
-            if (run == null) {
-                run = mutableListOf()
-                runs += run
+            if (leave < 1f) {
+                pieces.breakRun()
+                pieces.add(between(a, b, leave))
+                pieces.add(b)
             }
-            run += point
         }
-        return runs.filter { it.size >= MIN_PIECE_POINTS }.map { stroke.copy(points = it) }
+        if (!touched) return null
+        return pieces.runs.filter { it.size >= MIN_PIECE_POINTS }.map { stroke.copy(points = it) }
+    }
+
+    /** The part of segment a to b inside the circle, as fractions 0..1 of the segment, or null when there is none. */
+    private fun insideSpan(
+        a: InkPoint,
+        b: InkPoint,
+        x: Float,
+        y: Float,
+        radius: Float,
+    ): Pair<Float, Float>? {
+        val dx = b.x - a.x
+        val dy = b.y - a.y
+        val fx = a.x - x
+        val fy = a.y - y
+        val qa = dx * dx + dy * dy
+        val qc = fx * fx + fy * fy - radius * radius
+        if (qa == 0f) return if (qc <= 0f) 0f to 1f else null
+        val qb = 2f * (fx * dx + fy * dy)
+        val disc = qb * qb - 4f * qa * qc
+        if (disc < 0f) return null
+        val root = sqrt(disc)
+        val enter = max((-qb - root) / (2f * qa), 0f)
+        val leave = min((-qb + root) / (2f * qa), 1f)
+        return if (enter < leave) enter to leave else null
+    }
+
+    private fun between(
+        a: InkPoint,
+        b: InkPoint,
+        t: Float,
+    ): InkPoint =
+        InkPoint(
+            x = a.x + (b.x - a.x) * t,
+            y = a.y + (b.y - a.y) * t,
+            pressure = a.pressure + (b.pressure - a.pressure) * t,
+            timestampMs = a.timestampMs + ((b.timestampMs - a.timestampMs) * t).toLong(),
+        )
+
+    private fun distanceSquared(
+        p: InkPoint,
+        x: Float,
+        y: Float,
+    ): Float {
+        val dx = p.x - x
+        val dy = p.y - y
+        return dx * dx + dy * dy
     }
 
     private const val MIN_PIECE_POINTS: Int = 2
+}
+
+/** Pieces of a stroke being cut. A run is a continuous part outside the eraser. */
+private class Pieces {
+    val runs = ArrayList<MutableList<InkPoint>>()
+    private var current: MutableList<InkPoint>? = null
+
+    fun add(point: InkPoint) {
+        val run =
+            current ?: mutableListOf<InkPoint>().also {
+                current = it
+                runs += it
+            }
+        if (run.lastOrNull() !== point) run += point
+    }
+
+    fun breakRun() {
+        current = null
+    }
 }
 
 /** Stroke eraser and the edits behind the lasso. Each function returns a new list and leaves the input alone. */
@@ -103,9 +177,10 @@ public object StrokeEdits {
         dx: Float,
         dy: Float,
     ): Pair<List<InkStroke>, Set<Int>> {
-        val copies = strokes.filterIndexed { index, _ -> index in indexes }.map { stroke ->
-            stroke.copy(points = stroke.points.map { it.copy(x = it.x + dx, y = it.y + dy) })
-        }
+        val copies =
+            strokes.filterIndexed { index, _ -> index in indexes }.map { stroke ->
+                stroke.copy(points = stroke.points.map { it.copy(x = it.x + dx, y = it.y + dy) })
+            }
         val newIndexes = copies.indices.map { strokes.size + it }.toSet()
         return (strokes + copies) to newIndexes
     }

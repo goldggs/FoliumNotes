@@ -58,7 +58,8 @@ private const val RADIANS_PER_DEGREE: Float = (PI / 180.0).toFloat()
 
 /**
  * Semantics text for the view: page scale in thousandths, screen offset in pixels, the ruler centre (page units)
- * and angle (degrees), and the left edge of the selection (page units) when there is one. UI tests read zoom, pan, and the ruler from it, since the drawing has no text.
+ * and angle (degrees), and the left edge of the selection (page units) when there is one. UI tests read zoom,
+ * pan, the ruler and the selection from it, since the drawing has no text.
  */
 internal fun canvasStateDescription(
     view: CanvasTransform?,

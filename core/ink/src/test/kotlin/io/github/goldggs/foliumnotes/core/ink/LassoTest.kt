@@ -6,7 +6,10 @@ import org.junit.Test
 class LassoTest {
     private val square = listOf(0f to 0f, 100f to 0f, 100f to 100f, 0f to 100f)
 
-    private fun at(x: Float, y: Float) = InkStroke(1, 0, 1f, listOf(InkPoint(x, y, 1f, 0L)))
+    private fun at(
+        x: Float,
+        y: Float,
+    ) = InkStroke(1, 0, 1f, listOf(InkPoint(x, y, 1f, 0L)))
 
     @Test
     fun containsIsTrueInsideAndFalseOutside() {

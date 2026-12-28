@@ -42,7 +42,7 @@ fun ComposeTestRule.createNoteAndOpen(
     onAllNodesWithText(context.getString(R.string.action_save)).onFirst().performClick()
     // The name dialog is its own window. Wait until it is gone, or the row tap below lands on the dialog.
     waitUntilDoesNotExist(hasSetTextAction(), timeoutMillis = PAGE_LOAD_TIMEOUT_MS)
-    waitUntilAtLeastOneExists(hasText(title))
+    waitUntilAtLeastOneExists(hasText(title), timeoutMillis = PAGE_LOAD_TIMEOUT_MS)
     onAllNodesWithText(title).onFirst().performClick()
     try {
         waitUntilExactlyOneExists(hasTestTag(INK_CANVAS_TAG), timeoutMillis = PAGE_LOAD_TIMEOUT_MS)

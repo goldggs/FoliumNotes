@@ -4,8 +4,11 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
 class StrokeEditsTest {
-    private fun line(x: Float, y: Float, color: Int = 1) =
-        InkStroke(1, color, 2f, listOf(InkPoint(x, y, 1f, 0L), InkPoint(x + 10f, y, 1f, 1L)))
+    private fun line(
+        x: Float,
+        y: Float,
+        color: Int = 1,
+    ) = InkStroke(1, color, 2f, listOf(InkPoint(x, y, 1f, 0L), InkPoint(x + 10f, y, 1f, 1L)))
 
     @Test
     fun strokeEraserRemovesWholeStrokesTouchedByTheEraser() {

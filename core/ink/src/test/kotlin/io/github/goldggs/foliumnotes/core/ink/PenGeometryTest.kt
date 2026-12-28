@@ -35,7 +35,16 @@ class PenGeometryTest {
     @Test
     fun ballpointRespondsSlightlyAndFountainMoreStrongly() {
         // Indexes 7 and 12 sit away from both tapered ends, so taper does not affect them.
-        val pressures = List(20) { i -> if (i == 7) 0f else if (i == 12) 1f else 0.5f }
+        val pressures =
+            List(20) { i ->
+                if (i == 7) {
+                    0f
+                } else if (i == 12) {
+                    1f
+                } else {
+                    0.5f
+                }
+            }
         val ballpoint = PenGeometry.pointWidths(stroke(PenType.BALLPOINT, pressures, width = 10f), true)
         val fountain = PenGeometry.pointWidths(stroke(PenType.FOUNTAIN, pressures, width = 10f), true)
         val ballpointSpread = ballpoint[12] - ballpoint[7]
