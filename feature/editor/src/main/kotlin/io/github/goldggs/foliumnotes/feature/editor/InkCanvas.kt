@@ -119,8 +119,17 @@ internal fun InkCanvas(
                         view.value = CanvasTransform.fitWidth(size.width.toFloat())
                     }
                 }.testTag(INK_CANVAS_TAG)
-                .semantics { contentDescription = inkCountDescription(input.strokes.size) + " " + gestures.debug }
-                .pointerInput(Unit) {
+                .semantics {
+                    val first = input.strokes.firstOrNull()?.points
+                    val span =
+                        if (first.isNullOrEmpty()) {
+                            "none"
+                        } else {
+                            "(${first.first().x.toInt()},${first.first().y.toInt()})-(${first.last().x.toInt()},${first.last().y.toInt()})"
+                        }
+                    contentDescription =
+                        inkCountDescription(input.strokes.size) + " " + gestures.debug + " span=" + span
+                }.pointerInput(Unit) {
                     detectTapGestures(onDoubleTap = { gestures.fitWidth() })
                 }.pointerInput(Unit) {
                     awaitEachGesture { with(gestures) { onGesture() } }
