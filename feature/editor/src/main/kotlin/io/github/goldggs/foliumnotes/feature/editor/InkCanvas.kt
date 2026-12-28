@@ -212,8 +212,7 @@ private class CanvasGestures(
         while (true) {
             val event = awaitPointerEvent()
             notePens(event)
-            val pen = event.changes.firstOrNull { it.pressed && !it.previousPressed && it.type != PointerType.Touch }
-            if (pen != null) return pen
+            firstNewPen(event)?.let { return it }
             event.changes.forEach { it.consume() }
             if (event.changes.none { it.pressed }) return null
         }
@@ -317,26 +316,17 @@ private class CanvasGestures(
         down: PointerInputChange,
         start: CanvasTransform,
     ): PointerInputChange? {
-        val ruler = input.value.ruler
-        val grabsRuler =
-            input.value.tool == InkTool.RULER &&
-                ruler.visible &&
-                ruler.contains(
-                    start.pageX(down.position.x),
-                    start.pageY(down.position.y),
-                    RULER_GRAB_MM * PageGeometry.UNITS_PER_MM,
-                )
+        val grabsRuler = grabsRuler(down.position, start)
         var v = start
-        var r = ruler
+        var r = input.value.ruler
         val width = viewSize.value.width.toFloat()
         val height = viewSize.value.height.toFloat()
         val (minScale, maxScale) = v.limitsFor(width, height)
         while (true) {
             val event = awaitPointerEvent()
             notePens(event)
-            val pen = event.changes.firstOrNull { it.pressed && !it.previousPressed && it.type != PointerType.Touch }
-            if (pen != null) return pen
-            if (event.changes.none { it.pressed }) break
+            firstNewPen(event)?.let { return it }
+            if (event.changes.none { it.pressed }) return null
             val centroid = event.calculateCentroid()
             if (grabsRuler) {
                 val pan = event.calculatePan()
@@ -349,8 +339,22 @@ private class CanvasGestures(
             }
             event.changes.forEach { it.consume() }
         }
-        return null
     }
+
+    /** True when a touch at [position] lands on the visible ruler while the ruler tool is active. */
+    private fun grabsRuler(
+        position: Offset,
+        v: CanvasTransform,
+    ): Boolean {
+        val ruler = input.value.ruler
+        return input.value.tool == InkTool.RULER &&
+            ruler.visible &&
+            ruler.contains(v.pageX(position.x), v.pageY(position.y), RULER_GRAB_MM * PageGeometry.UNITS_PER_MM)
+    }
+
+    /** A pen or mouse pointer that went down in [event], if any. Touches never count. */
+    private fun firstNewPen(event: PointerEvent): PointerInputChange? =
+        event.changes.firstOrNull { it.pressed && !it.previousPressed && it.type != PointerType.Touch }
 
     /** Follows one pointer until it lifts. Other pointers are ignored, which is how a resting palm is rejected. */
     private suspend fun AwaitPointerEventScope.trackPointer(

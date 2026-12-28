@@ -1,7 +1,7 @@
 package io.github.goldggs.foliumnotes
 
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.test.assertExists
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -86,7 +86,7 @@ class PensAndToolsTest {
         compose.onNodeWithText(text(EditorR.string.tool_ruler)).performScrollTo().performClick()
         compose.onNodeWithText(text(EditorR.string.tool_ruler)).assertIsSelected()
         compose.onNodeWithText(text(EditorR.string.ruler_show)).performScrollTo().performClick()
-        compose.onNodeWithText(text(EditorR.string.ruler_hide)).assertExists()
+        compose.onNodeWithText(text(EditorR.string.ruler_hide)).assertIsDisplayed()
         compose
             .onNodeWithText(text(EditorR.string.ruler_cm))
             .performScrollTo()

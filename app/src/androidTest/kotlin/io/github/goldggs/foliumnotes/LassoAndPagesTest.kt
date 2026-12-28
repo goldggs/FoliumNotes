@@ -2,7 +2,7 @@ package io.github.goldggs.foliumnotes
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertExists
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -54,7 +54,7 @@ class LassoAndPagesTest {
         compose.onNodeWithText(text(EditorR.string.tool_lasso)).performScrollTo().performClick()
         compose.onNodeWithText(text(EditorR.string.tool_lasso)).assertIsSelected()
         lassoAroundTheStroke()
-        compose.onNodeWithText(oneSelected()).assertExists()
+        compose.onNodeWithText(oneSelected()).assertIsDisplayed()
 
         compose.onNodeWithText(text(EditorR.string.action_duplicate)).performClick()
         compose.assertInkCount(2)
@@ -62,7 +62,7 @@ class LassoAndPagesTest {
         compose.assertInkCount(1)
 
         lassoAroundTheStroke()
-        compose.onNodeWithText(oneSelected()).assertExists()
+        compose.onNodeWithText(oneSelected()).assertIsDisplayed()
         // Recolour: the colour row appears while a selection exists.
         compose
             .onNodeWithContentDescription(
@@ -77,11 +77,11 @@ class LassoAndPagesTest {
     @Test
     fun pagesCanBeAddedCopiedReorderedAndDeletedWithConfirmation() {
         newNote()
-        compose.onNodeWithText(context.getString(EditorR.string.page_label, 1, 1)).assertExists()
+        compose.onNodeWithText(context.getString(EditorR.string.page_label, 1, 1)).assertIsDisplayed()
 
         compose.onNodeWithContentDescription(text(EditorR.string.action_add_page)).performClick()
         compose.onNodeWithText(text(EditorR.string.template_lined)).performClick()
-        compose.onNodeWithText(context.getString(EditorR.string.page_label, 2, 2)).assertExists()
+        compose.onNodeWithText(context.getString(EditorR.string.page_label, 2, 2)).assertIsDisplayed()
 
         compose.onNodeWithContentDescription(text(EditorR.string.action_more)).performClick()
         compose.onNodeWithText(text(EditorR.string.action_duplicate_page)).performClick()
@@ -92,7 +92,7 @@ class LassoAndPagesTest {
 
         // Delete from the list: cancel keeps the page, confirm removes it.
         compose.onAllNodesWithText(text(EditorR.string.action_delete_page)).onFirst().performClick()
-        compose.onNodeWithText(text(EditorR.string.page_delete_title)).assertExists()
+        compose.onNodeWithText(text(EditorR.string.page_delete_title)).assertIsDisplayed()
         compose.onNodeWithText(text(EditorR.string.action_cancel)).performClick()
         compose.onAllNodesWithText(text(EditorR.string.action_copy)).assertCountEquals(3)
 
