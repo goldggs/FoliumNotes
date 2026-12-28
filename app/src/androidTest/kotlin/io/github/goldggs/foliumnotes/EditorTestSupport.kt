@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.waitUntilAtLeastOneExists
+import androidx.compose.ui.test.waitUntilDoesNotExist
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import io.github.goldggs.foliumnotes.feature.editor.INK_CANVAS_TAG
 import io.github.goldggs.foliumnotes.feature.editor.inkCountDescription
@@ -36,6 +37,8 @@ fun ComposeTestRule.createNoteAndOpen(
     onAllNodesWithText(context.getString(R.string.action_new_note)).onFirst().performClick()
     onNode(hasSetTextAction()).performTextInput(title)
     onAllNodesWithText(context.getString(R.string.action_save)).onFirst().performClick()
+    // The name dialog is its own window. Wait until it is gone, or the row tap below lands on the dialog.
+    waitUntilDoesNotExist(hasSetTextAction(), timeoutMillis = PAGE_LOAD_TIMEOUT_MS)
     waitUntilAtLeastOneExists(hasText(title))
     onAllNodesWithText(title).onFirst().performClick()
     try {
