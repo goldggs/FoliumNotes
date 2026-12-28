@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.printToString
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Rule
@@ -131,13 +132,21 @@ class LassoAndPagesTest {
         compose.onNodeWithText(text(EditorR.string.action_cancel)).performClick()
         openPageList()
         compose.onAllNodesWithText(text(EditorR.string.action_copy)).assertCountEquals(3)
-        compose.onNodeWithContentDescription(text(EditorR.string.action_back)).performClick()
+        dismissPageList()
 
         compose.onNodeWithContentDescription(text(EditorR.string.action_more)).performClick()
         compose.onNodeWithText(text(EditorR.string.action_delete_page)).performClick()
         compose.onNodeWithText(text(EditorR.string.action_confirm_delete)).performClick()
         openPageList()
         compose.onAllNodesWithText(text(EditorR.string.action_copy)).assertCountEquals(2)
+    }
+
+    // The page list is a bottom sheet with no back button. A tap on the scrim above it dismisses it.
+    private fun dismissPageList() {
+        compose.onRoot().performTouchInput { click(Offset(width / 2f, 5f)) }
+        compose.waitUntil(timeoutMillis = PAGE_LOAD_TIMEOUT_MS) {
+            compose.onAllNodesWithText(text(EditorR.string.action_copy)).fetchSemanticsNodes().isEmpty()
+        }
     }
 
     private fun openPageList() {
