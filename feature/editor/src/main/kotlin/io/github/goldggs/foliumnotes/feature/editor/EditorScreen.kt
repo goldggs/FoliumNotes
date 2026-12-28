@@ -644,7 +644,11 @@ private fun PageSheet(
                     current = index + 1 == ready.page,
                     count = ready.pageCount,
                     viewModel = viewModel,
-                    onDelete = onDelete,
+                    // The confirmation is a dialog of its own, so the page list closes first.
+                    onDelete = {
+                        viewModel.closePageList()
+                        onDelete(it)
+                    },
                 )
             }
         }

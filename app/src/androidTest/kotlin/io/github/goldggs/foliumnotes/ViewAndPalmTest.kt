@@ -1,5 +1,6 @@
 package io.github.goldggs.foliumnotes
 
+import android.os.SystemClock
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -65,15 +66,24 @@ class ViewAndPalmTest {
         val beforePalm = numberAfter(compose.canvasState(), "offset")
         compose.mouseStroke(from = Offset(100f, 300f), to = Offset(300f, 300f))
         compose.assertInkCount(1)
+        val penReal = SystemClock.uptimeMillis()
+        val penMain = compose.mainClock.currentTime
         compose.onNodeWithTag(INK_CANVAS_TAG).performTouchInput { swipe(center, center + Offset(PAN_PX, 0f)) }
         check(numberAfter(compose.canvasState(), "offset") == beforePalm) { "A palm panned the canvas" }
         compose.assertInkCount(1)
 
-        // Once the hold-off has passed, a finger pans again.
+        // Once the hold-off has passed, a finger pans again. Advance both clocks, so the test does not depend on
+        // which one the injected touch timestamps follow.
         Thread.sleep(PALM_HOLD_OFF_MS + SETTLE_MS)
+        compose.mainClock.autoAdvance = false
+        compose.mainClock.advanceTimeBy(PALM_HOLD_OFF_MS + SETTLE_MS)
+        val touchReal = SystemClock.uptimeMillis()
+        val touchMain = compose.mainClock.currentTime
         compose.onNodeWithTag(INK_CANVAS_TAG).performTouchInput { swipe(center, center + Offset(PAN_PX, 0f)) }
-        compose.waitUntil(timeoutMillis = PAGE_LOAD_TIMEOUT_MS) {
-            numberAfter(compose.canvasState(), "offset") != beforePalm
+        val after = numberAfter(compose.canvasState(), "offset")
+        check(after != beforePalm) {
+            "Finger still blocked after the hold-off: pen real $penReal main $penMain, " +
+                "touch real $touchReal main $touchMain, offset $beforePalm -> $after"
         }
         compose.assertInkCount(1)
     }

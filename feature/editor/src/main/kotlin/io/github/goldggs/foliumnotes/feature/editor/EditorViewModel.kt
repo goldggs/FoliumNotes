@@ -244,7 +244,8 @@ public class EditorViewModel
         /** Sets the colour of the selected strokes. */
         public fun recolorSelection(argb: Int) {
             if (selection.isEmpty()) return
-            commit(StrokeEdits.recolor(history.current, selection, argb))
+            // Recolouring keeps the same strokes at the same indexes, so the selection stays for more actions.
+            commit(StrokeEdits.recolor(history.current, selection, argb), newSelection = selection)
         }
 
         /** Steps back one gesture. */

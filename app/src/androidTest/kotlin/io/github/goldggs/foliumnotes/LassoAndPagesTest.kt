@@ -90,14 +90,18 @@ class LassoAndPagesTest {
         // The page list shows a thumbnail row per page with its own actions.
         compose.onAllNodesWithText(text(EditorR.string.action_move_later)).onFirst().performClick()
 
-        // Delete from the list: cancel keeps the page, confirm removes it.
+        // Delete from the list: cancel keeps the page, confirm removes it. The list closes before the dialog.
         compose.onAllNodesWithText(text(EditorR.string.action_delete_page)).onFirst().performClick()
         compose.onNodeWithText(text(EditorR.string.page_delete_title)).assertIsDisplayed()
         compose.onNodeWithText(text(EditorR.string.action_cancel)).performClick()
+        openPageList()
         compose.onAllNodesWithText(text(EditorR.string.action_copy)).assertCountEquals(3)
+        compose.onNodeWithContentDescription(text(EditorR.string.action_back)).performClick()
 
-        compose.onAllNodesWithText(text(EditorR.string.action_delete_page)).onFirst().performClick()
+        compose.onNodeWithContentDescription(text(EditorR.string.action_more)).performClick()
+        compose.onNodeWithText(text(EditorR.string.action_delete_page)).performClick()
         compose.onNodeWithText(text(EditorR.string.action_confirm_delete)).performClick()
+        openPageList()
         compose.onAllNodesWithText(text(EditorR.string.action_copy)).assertCountEquals(2)
     }
 
