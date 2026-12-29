@@ -2,6 +2,9 @@
 
 package io.github.goldggs.foliumnotes.feature.library
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -46,8 +49,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -60,6 +65,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -68,6 +74,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.goldggs.foliumnotes.core.backup.BackupProblem
 import io.github.goldggs.foliumnotes.core.common.FailureReason
 import io.github.goldggs.foliumnotes.core.designsystem.EmptyState
 import io.github.goldggs.foliumnotes.core.model.DeleteSummary
@@ -90,11 +97,9 @@ public fun LibraryScreen(
     val state by viewModel.ui.collectAsStateWithLifecycle()
     val snackbarHost = remember { SnackbarHostState() }
     val messageString = state.message?.let { messageText(it) }
-    val importPicker =
-        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-            if (uri != null) viewModel.importPdf(uri)
-        }
-    val requestImport: () -> Unit = { importPicker.launch(arrayOf("application/pdf")) }
+    val files = rememberFileActions(state, viewModel)
+    val context = LocalContext.current
+    val openLabel = stringResource(R.string.action_open)
 
     BackHandler(enabled = state.searchOpen || state.path.isNotEmpty()) {
         if (state.searchOpen) viewModel.setSearchOpen(false) else viewModel.goUp()
@@ -107,19 +112,26 @@ public fun LibraryScreen(
     }
 
     LaunchedEffect(state.message) {
+        val message = state.message ?: return@LaunchedEffect
         val text = messageString ?: return@LaunchedEffect
-        snackbarHost.showSnackbar(text)
+        if (message is LibraryMessage.Saved) {
+            val result =
+                snackbarHost.showSnackbar(text, actionLabel = openLabel, duration = SnackbarDuration.Long)
+            if (result == SnackbarResult.ActionPerformed) openSaved(context, message.uri)
+        } else {
+            snackbarHost.showSnackbar(text)
+        }
         viewModel.messageShown()
     }
 
     Scaffold(
-        topBar = { LibraryTopBar(state, viewModel) },
+        topBar = { LibraryTopBar(state, viewModel, files.requestRestore) },
         bottomBar = {
             if (state.screen !is LibraryState.Loading) {
                 BottomActions(
                     onNewFolder = viewModel::showNewFolder,
                     onNewNote = viewModel::showNewNote,
-                    onImport = requestImport,
+                    onImport = files.requestImport,
                 )
             }
         },
@@ -159,6 +171,7 @@ private fun ScreenBody(
 private fun LibraryTopBar(
     state: LibraryUiState,
     viewModel: LibraryViewModel,
+    onImportBackup: () -> Unit,
 ) {
     val title = state.path.lastOrNull()?.name ?: stringResource(R.string.library_title)
     TopAppBar(
@@ -189,8 +202,28 @@ private fun LibraryTopBar(
                     }
                 Icon(icon, stringResource(label))
             }
+            OverflowMenu(onImportBackup = onImportBackup)
         },
     )
+}
+
+@Composable
+private fun OverflowMenu(onImportBackup: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(Icons.Filled.MoreVert, stringResource(R.string.action_more_options))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.action_import_backup)) },
+                onClick = {
+                    open = false
+                    onImportBackup()
+                },
+            )
+        }
+    }
 }
 
 @Composable
@@ -497,6 +530,10 @@ private fun FolderMenu(
         close()
         viewModel.showMove(target)
     }
+    MenuItem(R.string.action_export_backup) {
+        close()
+        viewModel.requestBackupExport(folder)
+    }
     MenuItem(R.string.action_delete) {
         close()
         viewModel.showDelete(target)
@@ -521,6 +558,14 @@ private fun NoteMenu(
     MenuItem(R.string.action_duplicate) {
         close()
         viewModel.duplicate(note)
+    }
+    MenuItem(R.string.action_export_pdf) {
+        close()
+        viewModel.requestNoteExport(note, asPdf = true)
+    }
+    MenuItem(R.string.action_export_png) {
+        close()
+        viewModel.requestNoteExport(note, asPdf = false)
     }
     MenuItem(R.string.action_delete) {
         close()
@@ -571,6 +616,67 @@ private fun BottomActions(
             Text(stringResource(R.string.action_import_pdf))
         }
     }
+}
+
+/** The file pickers and savers of the library, with the effects that open them when a request is pending. */
+private class FileActions(
+    val requestImport: () -> Unit,
+    val requestRestore: () -> Unit,
+)
+
+@Composable
+private fun rememberFileActions(
+    state: LibraryUiState,
+    viewModel: LibraryViewModel,
+): FileActions {
+    val context = LocalContext.current
+    val appVersion = remember { appVersionName(context) }
+    val importPicker =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) viewModel.importPdf(uri)
+        }
+    val backupSaver =
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+            viewModel.saveBackup(uri, appVersion)
+        }
+    val backupPicker =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) viewModel.restoreBackup(uri)
+        }
+    val pdfSaver =
+        rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+            viewModel.savePdf(uri)
+        }
+    val pngFolderPicker =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+            viewModel.savePngs(uri)
+        }
+    LaunchedEffect(state.backupExport) {
+        state.backupExport?.let { backupSaver.launch(it.suggestedName) }
+    }
+    LaunchedEffect(state.noteExport) {
+        state.noteExport?.let { request ->
+            if (request.asPdf) pdfSaver.launch(request.suggestedName) else pngFolderPicker.launch(null)
+        }
+    }
+    return FileActions(
+        requestImport = { importPicker.launch(arrayOf("application/pdf")) },
+        requestRestore = { backupPicker.launch(arrayOf("*/*")) },
+    )
+}
+
+private fun appVersionName(context: Context): String =
+    runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "unknown"
+
+private fun openSaved(
+    context: Context,
+    uri: Uri,
+) {
+    val intent =
+        Intent(Intent.ACTION_VIEW)
+            .setDataAndType(uri, "application/octet-stream")
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    runCatching { context.startActivity(intent) }
 }
 
 @Composable
@@ -748,6 +854,20 @@ private fun problemText(problem: NameProblem): Int =
         NameProblem.INVALID_CHARACTERS -> R.string.error_name_characters
     }
 
+private fun backupProblemText(problem: BackupProblem): Int =
+    when (problem) {
+        BackupProblem.NOT_A_BACKUP -> R.string.backup_refused_not_backup
+        BackupProblem.ZIP_SLIP -> R.string.backup_refused_zip_slip
+        BackupProblem.TOO_LARGE -> R.string.backup_refused_too_large
+        BackupProblem.TOO_MANY_ENTRIES -> R.string.backup_refused_too_many
+        BackupProblem.MANIFEST_MISSING -> R.string.backup_refused_manifest_missing
+        BackupProblem.MANIFEST_INVALID -> R.string.backup_refused_manifest_invalid
+        BackupProblem.UNSUPPORTED_VERSION -> R.string.backup_refused_version
+        BackupProblem.FILE_SET_MISMATCH -> R.string.backup_refused_file_set
+        BackupProblem.HASH_MISMATCH -> R.string.backup_refused_hash
+        BackupProblem.NOT_A_LIBRARY -> R.string.backup_refused_layout
+    }
+
 internal fun failureText(reason: FailureReason): Int =
     when (reason) {
         FailureReason.PDF_PASSWORD -> R.string.error_pdf_password
@@ -773,4 +893,8 @@ private fun storageFailureText(reason: FailureReason): Int =
 private fun messageText(message: LibraryMessage): String =
     when (message) {
         is LibraryMessage.Failed -> stringResource(failureText(message.reason))
+        is LibraryMessage.Saved -> stringResource(R.string.backup_saved, message.name)
+        is LibraryMessage.PngSaved -> stringResource(R.string.png_saved, message.count)
+        LibraryMessage.Restored -> stringResource(R.string.backup_restored)
+        is LibraryMessage.Refused -> stringResource(backupProblemText(message.problem))
     }

@@ -57,6 +57,7 @@
     <string name="error_generic">Something went wrong. Nothing was changed.</string>
     <string name="action_export_backup">Export backup</string>
     <string name="action_import_backup">Import backup</string>
+    <string name="action_more_options">More options</string>
     <string name="action_open">Open</string>
     <string name="backup_saved">Saved to %1$s</string>
     <string name="backup_restored">Restored into a new folder.</string>
