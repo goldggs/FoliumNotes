@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.pdf.PdfDocument
+import androidx.core.graphics.createBitmap
 import io.github.goldggs.foliumnotes.core.ink.InkPage
 import io.github.goldggs.foliumnotes.core.ink.InkStroke
 import io.github.goldggs.foliumnotes.core.ink.PenType
@@ -93,7 +94,7 @@ internal object NoteWriter {
 
     /** Renders one page as a PNG-sized bitmap. The caller recycles it. */
     fun renderPng(page: ExportedPage): Bitmap {
-        val bitmap = Bitmap.createBitmap(PNG_WIDTH, PNG_HEIGHT, Bitmap.Config.ARGB_8888)
+        val bitmap = createBitmap(PNG_WIDTH, PNG_HEIGHT, Bitmap.Config.ARGB_8888)
         drawPage(Canvas(bitmap), page, PNG_WIDTH, PNG_HEIGHT)
         return bitmap
     }
