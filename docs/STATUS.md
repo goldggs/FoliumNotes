@@ -1,16 +1,25 @@
 # Status
 
-Last updated on branch `phase/04-export`, head `d9e0f30`. Phase 4 (export and import) is in progress. Pull request #23 is a draft. CI on `d9e0f30` is green: static checks, detekt, lint, unit tests, the build, the signing dry run, and all instrumented emulator tests (run `52548331913`). Commit `3c7c2a6` is a diagnostic commit with a broken build (non-exhaustive `when`); it was made to bisect a test failure and is kept in history.
+Last updated on branch `phase/05-settings`, head `ac357c9`. Phase 5 (settings, crash notice, theme, accessibility) is complete. Pull request #24 is a draft. CI on `ac357c9` is green: build, lint, unit tests, detekt, instrumented emulator tests, and the signing dry run (run `52570425346`).
 
-Last updated on branch `phase/04-export`, head `efe6eec`. Phase 4 (export and import) passed its gate. CI on `efe6eec` is green: build, lint, unit tests, detekt, signing dry run, and all instrumented emulator tests (run `52560979280`). Commit `3c7c2a6` is a diagnostic commit with a broken build (non-exhaustive `when`); it was made to bisect a test failure and is kept in history.
+Phase 5 fix history on this branch: `eb4a7c2` (feature), `8b5e746` (compile fixes), `ffca976` (import order, unused import), `adc8273` (non-deprecated `hiltViewModel`, because warnings are errors), `1b14fa9` (lint `LocalContext` resource read, junit4 v2 rule), `ac357c9` (lint `UseKtx`).
 
 ## Current state
 
 - Phase 1 (library): done and merged into `main` as `798692b` (PR #20).
 - Phase 2 (editor): done and merged into `main` through PR #21 (last Phase 2 commit `84ba34c`).
 - Phase 3 (PDF): done and merged through PR #22 (`main` at `41cf569`).
-- Phase 4 (export and import): done on `phase/04-export` (PR #23), gate met on `efe6eec`. Merge into `main` follows this update.
-- Phases 5 to 7b: not started.
+- Phase 4 (export and import): done and merged through PR #23 (`main` at `34fbc83`), gate met on `efe6eec`.
+- Phase 5 (settings): done on `phase/05-settings` (PR #24), CI green on `ac357c9`. Merge follows this update.
+- Phases 6 to 7b: not started.
+
+## Phase 5 status
+
+- Settings: theme (system, light, dark with true near-black), default pen and colour, pressure response, finger drawing (off by default), ruler units, export all data, about (version, build number, licences, source link). Check for update and Report a problem rows wait for Phases 6 and 7 (D81).
+- Crash notice: the last trace is stored locally and shown on the next launch with "Review report" and "Dismiss". Nothing is sent without review (D82, D83).
+- Designed states: Settings has no list or remote data, so empty and loading states do not apply (D89). The only error is a failed export, shown as a snackbar.
+- Accessibility: the large-font test (2x) keeps the export button reachable; the palette contrast test runs in unit tests. Reduced motion is honoured (D87).
+- Not yet done: the update check (Phase 6), the bug report entry (Phase 7).
 
 ## Phase 4 status
 
