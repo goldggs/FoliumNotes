@@ -15,6 +15,9 @@ import dagger.hilt.android.AndroidEntryPoint
 import io.github.goldggs.foliumnotes.core.data.AppSettingsStore
 import io.github.goldggs.foliumnotes.core.data.ThemeMode
 import io.github.goldggs.foliumnotes.core.designsystem.FoliumTheme
+import io.github.goldggs.foliumnotes.core.update.ApkInspector
+import io.github.goldggs.foliumnotes.core.update.SignatureStatus
+import io.github.goldggs.foliumnotes.core.update.checkSignature
 import io.github.goldggs.foliumnotes.feature.editor.EditorScreen
 import io.github.goldggs.foliumnotes.feature.feedback.FeedbackScreen
 import io.github.goldggs.foliumnotes.feature.feedback.ReportContext
@@ -34,6 +37,20 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var settingsStore: AppSettingsStore
 
+    @Inject
+    lateinit var apkInspector: ApkInspector
+
+    /**
+     * True only when a release build embeds a certificate and the installed one differs.
+     * Debug builds and unknown certificates do not warn.
+     */
+    private fun signatureMismatch(): Boolean =
+        checkSignature(
+            debugBuild = BuildConfig.DEBUG,
+            expectedSha256 = BuildConfig.RELEASE_CERT_SHA256,
+            installedSha256 = apkInspector.installed()?.signerSha256,
+        ) == SignatureStatus.Mismatch
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -44,6 +61,9 @@ class MainActivity : ComponentActivity() {
                 var settingsOpen by rememberSaveable { mutableStateOf(false) }
                 var reportFrom by rememberSaveable { mutableStateOf<String?>(null) }
                 var crashNoticeDone by rememberSaveable { mutableStateOf(false) }
+                // Shown once per launch when the installed certificate is not the release certificate (spec 11).
+                var signatureWarning by rememberSaveable { mutableStateOf(signatureMismatch()) }
+                if (signatureWarning) SignatureWarningDialog(onDismiss = { signatureWarning = false })
                 val noteId = openedNoteId
                 val from = reportFrom
                 when {

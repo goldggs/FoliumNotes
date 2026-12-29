@@ -30,6 +30,13 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- AndroidX declares this receiver exported. Only the launcher activity may be exported (spec 11), and the app
+             ships no baseline profile to install, so the receiver is closed to other apps (D134). -->
+        <receiver
+            android:name="androidx.profileinstaller.ProfileInstallReceiver"
+            android:exported="false"
+            tools:replace="android:exported"
+            tools:ignore="MissingClass" />  <!-- Lint reads the element before the merge; check_apk.sh confirms the class ships. -->
         <!-- Room's invalidation service is for multi-process use, which this app never enables. Background services are not allowed (spec 12). -->
         <service
             android:name="androidx.room.MultiInstanceInvalidationService"

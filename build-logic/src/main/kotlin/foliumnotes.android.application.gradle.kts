@@ -53,6 +53,16 @@ android {
             isMinifyEnabled = false
             isDebuggable = true
         }
+        // Macrobenchmark target (spec 10): release code, but debuggable false and signed with the debug key,
+        // so the benchmark can run on a device without the release keystore. R8 is off here (D133): R8 writes a
+        // mapping file, and the macrobenchmark module refuses to run against an obfuscated app.
+        create("benchmark") {
+            initWith(getByName("release"))
+            isMinifyEnabled = false
+            isShrinkResources = false
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

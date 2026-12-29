@@ -46,6 +46,15 @@ jobs:
             fi
           fi
 
+      - name: Require the release certificate fingerprint
+        env:
+          RELEASE_CERT_SHA256: ${{ vars.RELEASE_CERT_SHA256 }}
+        run: |
+          if [ -z "$RELEASE_CERT_SHA256" ]; then
+            echo "::error::Repository variable RELEASE_CERT_SHA256 is not set. Add the SHA-256 of the release certificate (docs/RELEASING.md)."
+            exit 1
+          fi
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -72,8 +81,10 @@ jobs:
           FN_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           FN_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           FN_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          RELEASE_CERT_SHA256: ${{ vars.RELEASE_CERT_SHA256 }}
         run: |
           ./gradlew :app:assembleRelease \
+            -PreleaseCertSha256="$RELEASE_CERT_SHA256" \
             -PfoliumVersionCode=${{ steps.version.outputs.VERSION_CODE }} \
             -PfoliumVersionName=${{ steps.version.outputs.VERSION_NAME }} \
             --stacktrace
@@ -83,10 +94,26 @@ jobs:
         run: rm -f "$RUNNER_TEMP/release.jks"
 
       - name: Verify size, permissions, manifest, and signature
+        env:
+          RELEASE_CERT_SHA256: ${{ vars.RELEASE_CERT_SHA256 }}
         run: |
           APK=app/build/outputs/apk/release/app-release.apk
           scripts/check_apk.sh "$APK" --require-signed
           "$ANDROID_HOME"/build-tools/37.0.0/apksigner verify --print-certs "$APK"
+          # The signed APK must carry the certificate the build expects (spec 11).
+          ACTUAL=$("$ANDROID_HOME"/build-tools/37.0.0/apksigner verify --print-certs "$APK" \
+            | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr -d ': ' | tr 'A-F' 'a-f')
+          EXPECTED=$(echo "$RELEASE_CERT_SHA256" | tr -d ': ' | tr 'A-F' 'a-f')
+          if [ -z "$ACTUAL" ] || [ "$ACTUAL" != "$EXPECTED" ]; then
+            echo "::error::The signed APK certificate does not match RELEASE_CERT_SHA256."
+            exit 1
+          fi
+
+      - name: Generate the software bill of materials
+        run: |
+          ./gradlew :app:cyclonedxBom --stacktrace
+          mkdir -p dist
+          cp app/build/sbom/FoliumNotes.sbom.json dist/FoliumNotes.sbom.json
 
       - name: Write version.json and stage assets
         run: |
@@ -105,6 +132,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" \
-            dist/FoliumNotes.apk dist/version.json dist/mapping.txt \
+            dist/FoliumNotes.apk dist/version.json dist/mapping.txt dist/FoliumNotes.sbom.json \
             --title "FoliumNotes ${{ steps.version.outputs.VERSION_NAME }}" \
             --notes-file scripts/release-notes-template.md
