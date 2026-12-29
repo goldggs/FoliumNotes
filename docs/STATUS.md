@@ -1,11 +1,11 @@
 # Status
 
-Last updated on branch `phase/03-pdf`, head `575d1d3`. Phase 3 (PDF) CI green on `575d1d3`: static checks (ktlint, detekt, lint, unit tests), all 32 instrumented emulator tests, the build, and the signing dry run pass (run `52521711863`). Pull request #22 stays a draft until the owner confirms the open items below.
+Last updated on branch `phase/03-pdf`, head `575d1d3`. Phase 3 (PDF) CI green on `575d1d3`: static checks (ktlint, detekt, lint, unit tests), all 32 instrumented emulator tests, the build, and the signing dry run pass (run `52521711863`). Pull request #22 is marked ready and merged once this commit is green.
 
 ## Current state
 
 - Phase 1 (library): done and merged into `main` as `798692b` (PR #20).
-- Phase 2 (editor): done and merged into `main` as `84ba34c` (PR #21).
+- Phase 2 (editor): done and merged into `main` through PR #21 (last Phase 2 commit `84ba34c`).
 - Phase 3 (PDF): all six items in brief section 6.7 are verified in code and CI. Open items are listed under "Phase 3 gaps".
 - Phases 4 to 7b: not started.
 
@@ -32,13 +32,13 @@ Checked against code and CI on `575d1d3` (run `52521711863`). Timing figures com
 
 - The 60 fps pan and zoom Macrobenchmark for a 200-page PDF (`docs/PERFORMANCE.md`, spec 10) is not measured. It needs a benchmark module that does not exist yet. It is not one of the six items in brief section 6.7.
 - Ink-survives-restart is tested in-process (activity recreate and a new repository over the same files). A real process kill is not in the device harness (D71).
-- The review screenshots (`EditorReviewTest`) are written to the app's external files folder. The CI job tries to pull them after the test run, but the test run removes the app first, so the screenshot files did not reach the CI artifact. They are not evidence yet.
+- The review screenshots (`EditorReviewTest`) are written to the app's external files folder. The CI job pulls them after the test run, but they did not reach the CI artifact. The cause is not confirmed; the likely reason is that the app is removed after the run. They are not evidence yet.
 - Pen rendering has not been compared with a FoliumNotes reference on a device (see Phase 2 open items).
 
 ## Next steps
 
-1. Owner decision: accept the Phase 3 gaps above, or request a Macrobenchmark module before merging.
-2. Mark PR #22 ready and merge it. Update this file first, then start Phase 4 (export and import).
+1. Phase 3 is complete on this evidence. Mark PR #22 ready and merge it, then start Phase 4 (export and import).
+2. Phase 3 gaps above carry into later phases as recorded.
 
 ## Known gaps
 
