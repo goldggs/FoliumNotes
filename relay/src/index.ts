@@ -1,4 +1,4 @@
-import { CATEGORIES, validateReport, type BugReport } from "./validate";
+import { CATEGORIES, validateReport, type BugReport } from "./validate.ts";
 
 /*
  * FoliumNotes bug report relay.
@@ -13,7 +13,7 @@ export interface Env {
   readonly CLIENT_SALT: string;
 }
 
-const REPO_OWNER = "goldggs";
+const REPO_OWNER = "ianthella";
 const REPO_NAME = "FoliumNotes";
 /** Maximum reports per client key per hour. Documented in relay/README.md. */
 export const RATE_LIMIT_PER_HOUR = 5;

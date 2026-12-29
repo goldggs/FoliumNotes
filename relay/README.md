@@ -11,7 +11,7 @@ The app never talks to GitHub directly and never holds a GitHub token.
 - Rate limit: 5 reports per client per hour (429). The client key is the SHA-256 of a secret salt plus the
   caller IP, so raw IP addresses are never stored. The counter lives in Workers KV, which is eventually
   consistent, so the limit is a brake against abuse rather than an exact count.
-- Creates an issue in `goldggs/FoliumNotes` with labels `bug-report`, `from-app`, and the category label.
+- Creates an issue in `ianthella/FoliumNotes` with labels `bug-report`, `from-app`, and the category label.
 - Success returns `{"ok": true, "issueNumber": N}`. Errors return `{"ok": false, "error": "<code>"}`.
   The token and internal error details are never returned.
 - Logs contain only a timestamp and an HTTP status code. Report contents are never logged.
@@ -34,7 +34,7 @@ Categories: Drawing, PDF, Folders, Import or export, Other, Crash.
 These steps are run once by the owner, from a machine with Node 22 and a Cloudflare account.
 
 1. Create a fine-grained GitHub token:
-   - Resource owner: goldggs. Repository access: only `goldggs/FoliumNotes`.
+   - Resource owner: ianthella. Repository access: only `ianthella/FoliumNotes`.
    - Repository permissions: Issues, Read and write. Nothing else.
    - Save the token somewhere safe. It is shown once.
 2. Install dependencies and log in to Cloudflare:

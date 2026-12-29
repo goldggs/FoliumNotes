@@ -64,6 +64,7 @@ internal data class SettingsActions(
     val onFinger: (Boolean) -> Unit,
     val onCentimetres: (Boolean) -> Unit,
     val onExportAll: () -> Unit,
+    val onReportProblem: () -> Unit = {},
     val onCheckUpdate: () -> Unit,
     val onSource: () -> Unit,
     val onLicenses: () -> Unit,
@@ -77,6 +78,7 @@ internal data class SettingsActions(
 @Composable
 public fun SettingsScreen(
     onBack: () -> Unit,
+    onReportProblem: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -132,6 +134,7 @@ public fun SettingsScreen(
                     onBack = onBack,
                     onLicenses = { licensesOpen = true },
                     onExportAll = { exportLauncher.launch(EXPORT_FILE_NAME) },
+                    onReportProblem = onReportProblem,
                 ),
         )
     }
@@ -150,6 +153,7 @@ private fun settingsActions(
     onBack: () -> Unit,
     onLicenses: () -> Unit,
     onExportAll: () -> Unit,
+    onReportProblem: () -> Unit,
 ): SettingsActions =
     SettingsActions(
         onTheme = { mode -> viewModel.update { it.copy(theme = mode) } },
@@ -159,6 +163,7 @@ private fun settingsActions(
         onFinger = { on -> viewModel.update { it.copy(fingerDrawing = on) } },
         onCentimetres = { on -> viewModel.update { it.copy(rulerCentimetres = on) } },
         onExportAll = onExportAll,
+        onReportProblem = onReportProblem,
         onCheckUpdate = viewModel::checkForUpdate,
         onSource = { openUrl(context, SOURCE_URL) },
         onLicenses = onLicenses,
@@ -197,6 +202,7 @@ internal fun SettingsContent(
             AppearanceSection(settings.theme, actions.onTheme)
             DrawingSection(settings, actions)
             DataSection(actions.onExportAll)
+            FeedbackSection(actions.onReportProblem)
             AboutSection(info, update, actions)
             Spacer(Modifier.height(24.dp))
         }

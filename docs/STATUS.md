@@ -14,6 +14,23 @@ Phase 6 fix history on this branch: `07ac155` (feature), `2c53fb8` (annotation t
 - Phase 6 (update check and verified install): done on `phase/06-update` (PR #25), CI green on `be5d901`. Merge follows this update.
 - Phases 7 to 7b: not started.
 
+## Phase 7 status
+
+- Bug report composer in `feature/feedback`: title (required, 100), category, description (optional, 2000), diagnostics checkboxes with the spec defaults. Preview shows the exact text and the line "This report will be posted publicly on GitHub." Title and description are editable in the preview. Nothing is sent before "Send report".
+- Redaction (`Redaction.kt`) runs on every field inside the preview builder: emails, IP addresses, token-like strings, and paths. Paths inside the app folder keep only the part after it.
+- Send posts JSON to `BUG_REPORT_ENDPOINT`. Success shows "Report sent. Thank you." and the issue number when returned. Failure shows "Could not send. You can share it instead." and opens the share sheet with the same text as a plain text file (no network needed).
+- Entry points: Settings "Report a problem" and the crash notice "Review report" (the crash trace is included and Crash is preselected). The crash trace is cleared only after a successful send.
+- Relay (`relay/`): repository moved to `ianthella/FoliumNotes`. Handler tests added with mocked KV and GitHub fetch (`relay/test/index.test.ts`), covering routing, the 5 per hour limit, labels, upstream failure, and token secrecy. Runs in the CI relay job on Node 22.
+- Unit tests: redaction cases (`RedactionTest`), preview contents with defaults (`ReportTextTest`), reply parsing (`ReportTransportTest`).
+- Decisions D100 to D110 in `docs/DECISIONS.md`.
+- CI: run `52586495997` on `b4575ac` is green for all three jobs.
+
+Phase 7 gaps (not blocking):
+- Pen width and tool in use are not offered yet (D101). Only the default pen from Settings reaches the report.
+- The composer's preview and send path have no instrumented UI test yet. Logic is covered by unit tests only.
+- The bug relay is not deployed. `BUG_REPORT_ENDPOINT` points at the owner's workers.dev name, so a real send fails until the owner deploys (owner step in `relay/README.md`).
+- The share fallback is not checked on a device.
+
 ## Phase 6 status
 
 - Update check: once per process at launch, plus a manual "Check for update" in Settings (D91, D96). Source: `version.json` on the `ianthella/FoliumNotes` latest release (D90).
