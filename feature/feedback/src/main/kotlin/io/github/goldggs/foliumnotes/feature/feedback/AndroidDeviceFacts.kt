@@ -37,6 +37,8 @@ public class AndroidDeviceFacts
             return "$gigabytes to ${gigabytes + 1} GB"
         }
 
+        override fun appRoots(): List<String> = listOf(appContext.dataDir.path)
+
         /** Reads this process's own log through logcat. Reading the own process log needs no permission. */
         override fun recentLogLines(): List<String> =
             runCatching {

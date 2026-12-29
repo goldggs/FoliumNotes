@@ -32,8 +32,10 @@ class RedactionTest {
 
     @Test
     fun pathsInsideTheAppKeepOnlyTheAppFolderNames() {
-        val line = "read /data/user/0/io.github.goldggs.foliumnotes/files/crash ok"
-        assertThat(Redaction.redact(line)).isEqualTo("read app:/files/crash ok")
+        val root = "/data/user/0/io.github.goldggs.foliumnotes"
+        val line = "read $root/files/crash ok"
+        assertThat(Redaction.redact(line, listOf(root))).isEqualTo("read app:/files/crash ok")
+        assertThat(Redaction.redact(line)).isEqualTo("read <path> ok")
     }
 
     @Test

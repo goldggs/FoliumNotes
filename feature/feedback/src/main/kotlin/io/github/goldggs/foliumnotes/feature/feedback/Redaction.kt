@@ -6,16 +6,9 @@ package io.github.goldggs.foliumnotes.feature.feedback
  * after the app folder. Other paths, bearer tokens, and token-like strings become placeholders.
  */
 public object Redaction {
-    private const val APP_PACKAGE = "io.github.goldggs.foliumnotes"
     private const val APP_PATH_LABEL = "app:/"
     private const val MIN_TOKEN_LENGTH = 24
 
-    private val appPrefixes =
-        listOf(
-            "/data/user/0/$APP_PACKAGE/",
-            "/data/data/$APP_PACKAGE/",
-            "/storage/emulated/0/Android/data/$APP_PACKAGE/",
-        )
     private val email = Regex("[A-Za-z0-9._%+\\-]+@[A-Za-z0-9.\\-]+\\.[A-Za-z]{2,}")
     private val path = Regex("(?<![A-Za-z0-9_.])(?:file://)?/[^\\s\"'<>]+")
     private val bearer = Regex("(?i)bearer\\s+\\S+")
@@ -27,10 +20,17 @@ public object Redaction {
     private val ipv4 = Regex("\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b")
     private val longRun = Regex("[A-Za-z0-9_\\-]{$MIN_TOKEN_LENGTH,}")
 
-    /** Returns [input] with every private detail replaced. Plain words and short numbers are left alone. */
-    public fun redact(input: String): String {
+    /**
+     * Returns [input] with every private detail replaced. Plain words and short numbers are left alone.
+     * [appRoots] are the app's own storage roots, read from the running app, so no path is written in code.
+     */
+    public fun redact(
+        input: String,
+        appRoots: List<String> = emptyList(),
+    ): String {
+        val roots = appRoots.filter { it.startsWith("/") && it.length > 1 }
         var text = email.replace(input, "<email>")
-        text = path.replace(text) { redactPath(it.value) }
+        text = path.replace(text) { redactPath(it.value, roots) }
         text = bearer.replace(text, "Bearer <token>")
         text = githubToken.replace(text, "<token>")
         text = ipv6.replace(text, "<ip>")
@@ -40,9 +40,13 @@ public object Redaction {
         }
     }
 
-    private fun redactPath(raw: String): String {
+    private fun redactPath(
+        raw: String,
+        appRoots: List<String>,
+    ): String {
         val withoutScheme = raw.removePrefix("file://")
-        for (prefix in appPrefixes) {
+        for (root in appRoots) {
+            val prefix = "${root.trimEnd('/')}/"
             if (withoutScheme.startsWith(prefix)) {
                 return APP_PATH_LABEL + withoutScheme.removePrefix(prefix)
             }

@@ -36,6 +36,9 @@ public interface DeviceFactsSource {
 
     /** The most recent log lines of this app, unredacted. The composer redacts them. */
     public fun recentLogLines(): List<String>
+
+    /** The app's own storage roots, so redaction can shorten paths inside them. Empty when unknown. */
+    public fun appRoots(): List<String> = emptyList()
 }
 
 /** What the user entered in the composer. */

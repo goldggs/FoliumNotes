@@ -70,15 +70,16 @@ public object ReportText {
     public fun preview(
         draft: ReportDraft,
         values: Map<ReportItem, String>,
+        appRoots: List<String> = emptyList(),
     ): ReportPreview {
         val diagnostics =
             ReportItem.entries
                 .filter { it in draft.selected }
-                .mapNotNull { item -> values[item]?.let { item.key to Redaction.redact(it) } }
+                .mapNotNull { item -> values[item]?.let { item.key to Redaction.redact(it, appRoots) } }
         return ReportPreview(
-            title = Redaction.redact(draft.title.trim()),
+            title = Redaction.redact(draft.title.trim(), appRoots),
             category = draft.category,
-            description = Redaction.redact(draft.description.trim()),
+            description = Redaction.redact(draft.description.trim(), appRoots),
             diagnostics = diagnostics,
         )
     }

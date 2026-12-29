@@ -50,6 +50,7 @@ public class FeedbackViewModel
         public val state: StateFlow<FeedbackState> = mutable.asStateFlow()
 
         private var values: Map<ReportItem, String> = emptyMap()
+        private var appRoots: List<String> = emptyList()
         private var preview: ReportPreview? = null
         private var crashIncluded = false
 
@@ -65,6 +66,7 @@ public class FeedbackViewModel
                         ReportText.availableValues(report, facts, crashTraces.read())
                     }
                 values = loaded
+                appRoots = facts.appRoots()
                 mutable.value =
                     mutable.value.copy(
                         loading = false,
@@ -159,7 +161,7 @@ public class FeedbackViewModel
                     description = current.previewDescription,
                     selected = current.selected,
                 )
-            val built = ReportText.preview(draft, values)
+            val built = ReportText.preview(draft, values, appRoots)
             preview = built
             mutable.value =
                 current.copy(
