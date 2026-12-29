@@ -12,6 +12,14 @@ android {
         }
     }
     targetProjectPath = ":app"
+    // Run the benchmark in its own process, as the benchmark library requires (D136).
+    experimentalProperties["android.experimental.self-instrumenting"] = true
+    // The emulator is not a reference device. Suppressing the EMULATOR error is only for the CI trend gate (D131, D136).
+    if (providers.gradleProperty("benchmarkSuppressEmulator").isPresent) {
+        defaultConfig {
+            testInstrumentationRunnerArguments["androidx.benchmark.suppressErrors"] = "EMULATOR"
+        }
+    }
     defaultConfig {
         minSdk = 29
         targetSdk = 37

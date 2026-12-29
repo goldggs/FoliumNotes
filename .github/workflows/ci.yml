@@ -87,7 +87,7 @@ jobs:
           arch: x86_64
           target: google_apis
           script: |
-            ./gradlew connectedDebugAndroidTest --stacktrace
+            ./gradlew connectedDebugAndroidTest -x :benchmark:connectedDebugAndroidTest --stacktrace
             status=$?
             # Review screenshots the editor tests save to the app's external files folder.
             mkdir -p screenshots
@@ -213,7 +213,7 @@ jobs:
           api-level: 34
           arch: x86_64
           target: google_apis
-          script: ./gradlew :benchmark:connectedBenchmarkAndroidTest --stacktrace
+          script: ./gradlew :benchmark:connectedBenchmarkAndroidTest -PbenchmarkSuppressEmulator=true --stacktrace
       - name: Check the cold start budget
         run: python3 scripts/check_startup.py benchmark/build/outputs/connected_android_test_additional_output
       - name: Upload the macrobenchmark results
