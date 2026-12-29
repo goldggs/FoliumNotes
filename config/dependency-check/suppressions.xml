@@ -2,16 +2,118 @@
 <!--
   OWASP Dependency-Check suppressions for the release runtime classpath (spec 11, D139 and D140).
   Each entry has a reason and an expiry date. After the date the finding fails the gate again, so it gets reviewed.
+  The SQLite entries list each CVE above CVSS 7.0 that the androidx.sqlite artifacts matched on 2026-12-27.
 -->
 <suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
     <suppress until="2027-06-30Z">
-        <notes>
-            androidx.sqlite (sqlite-framework, sqlite-android) ships no native SQLite. It calls the SQLite library that
-            is part of the Android OS, so the SQLite CVEs belong to the operating system and not to this app's code.
-            The CPE match is a false positive for this artifact. See D139.
-        </notes>
+        <notes>SQLite CVE on androidx.sqlite, a wrapper that uses the OS SQLite (D139). Reviewed 2026-12-27.</notes>
         <packageUrl regex="true">^pkg:maven/androidx\.sqlite/.*@.*$</packageUrl>
-        <cve regex="true">^CVE-.*$</cve>
+        <cve>CVE-2019-19646</cve>
+    </suppress>
+    <suppress until="2027-06-30Z">
+        <notes>SQLite CVE on androidx.sqlite, a wrapper that uses the OS SQLite (D139). Reviewed 2026-12-27.</notes>
+        <packageUrl regex="true">^pkg:maven/androidx\.sqlite/.*@.*$</packageUrl>
+        <cve>CVE-2018-20346</cve>
+    </suppress>
+    <suppress until="2027-06-30Z">
+        <notes>SQLite CVE on androidx.sqlite, a wrapper that uses the OS SQLite (D139). Reviewed 2026-12-27.</notes>
+        <packageUrl regex="true">^pkg:maven/androidx\.sqlite/.*@.*$</packageUrl>
+        <cve>CVE-2025-6965</cve>
+    </suppress>
+    <suppress until="2027-06-30Z">
+        <notes>SQLite CVE on androidx.sqlite, a wrapper that uses the OS SQLite (D139). Reviewed 2026-12-27.</notes>
+        <packageUrl regex="true">^pkg:maven/androidx\.sqlite/.*@.*$</packageUrl>
+        <cve>CVE-2026-119379</cve>
+    </suppress>
+    <suppress until="2027-06-30Z">
+        <notes>SQLite CVE on androidx.sqlite, a wrapper that uses the OS SQLite (D139). Reviewed 2026-12-27.</notes>
+        <packageUrl regex="true">^pkg:maven/androidx\.sqlite/.*@.*$</packageUrl>
+        <cve>CVE-2018-20505</cve>
+    </suppress>
+    <suppress until="2027-06-30Z">
+        <notes>SQLite CVE on androidx.sqlite, a wrapper that uses the OS SQLite (D139). Reviewed 2026-12-27.</notes>
+        <packageUrl regex="true">^pkg:maven/androidx\.sqlite/.*@.*$</packageUrl>
+        <cve>CVE-2020-11656</cve>
+    </suppress>
+    <suppress until="2027-06-30Z">
+        <notes>SQLite CVE on androidx.sqlite, a wrapper that uses the OS SQLite (D139). Reviewed 2026-12-27.</notes>
+        <packageUrl regex="true">^pkg:maven/androidx\.sqlite/.*@.*$</packageUrl>
+        <cve>CVE-2020-11655</cve>
+    </suppress>
+    <suppress until="2027-06-30Z">
+        <notes>SQLite CVE on androidx.sqlite, a wrapper that uses the OS SQLite (D139). Reviewed 2026-12-27.</notes>
+        <packageUrl regex="true">^pkg:maven/androidx\.sqlite/.*@.*$</packageUrl>
+        <cve>CVE-2026-119374</cve>
+    </suppress>
+    <suppress until="2027-06-30Z">
+        <notes>SQLite CVE on androidx.sqlite, a wrapper that uses the OS SQLite (D139). Reviewed 2026-12-27.</notes>
+        <packageUrl regex="true">^pkg:maven/androidx\.sqlite/.*@.*$</packageUrl>
+        <cve>CVE-2026-119373</cve>
+    </suppress>
+    <suppress until="2027-06-30Z">
+        <notes>SQLite CVE on androidx.sqlite, a wrapper that uses the OS SQLite (D139). Reviewed 2026-12-27.</notes>
+        <packageUrl regex="true">^pkg:maven/androidx\.sqlite/.*@.*$</packageUrl>
+        <cve>CVE-2022-35737</cve>
+    </suppress>
+    <suppress until="2027-06-30Z">
+        <notes>SQLite CVE on androidx.sqlite, a wrapper that uses the OS SQLite (D139). Reviewed 2026-12-27.</notes>
+        <packageUrl regex="true">^pkg:maven/androidx\.sqlite/.*@.*$</packageUrl>
+        <cve>CVE-2025-70873</cve>
+    </suppress>
+    <suppress until="2027-06-30Z">
+        <notes>SQLite CVE on androidx.sqlite, a wrapper that uses the OS SQLite (D139). Reviewed 2026-12-27.</notes>
+        <packageUrl regex="true">^pkg:maven/androidx\.sqlite/.*@.*$</packageUrl>
+        <cve>CVE-2015-3717</cve>
+    </suppress>
+    <suppress until="2027-06-30Z">
+        <notes>SQLite CVE on androidx.sqlite, a wrapper that uses the OS SQLite (D139). Reviewed 2026-12-27.</notes>
+        <packageUrl regex="true">^pkg:maven/androidx\.sqlite/.*@.*$</packageUrl>
+        <cve>CVE-2020-13630</cve>
+    </suppress>
+    <suppress until="2027-06-30Z">
+        <notes>SQLite CVE on androidx.sqlite, a wrapper that uses the OS SQLite (D139). Reviewed 2026-12-27.</notes>
+        <packageUrl regex="true">^pkg:maven/androidx\.sqlite/.*@.*$</packageUrl>
+        <cve>CVE-2017-10989</cve>
+    </suppress>
+    <suppress until="2027-06-30Z">
+        <notes>SQLite CVE on androidx.sqlite, a wrapper that uses the OS SQLite (D139). Reviewed 2026-12-27.</notes>
+        <packageUrl regex="true">^pkg:maven/androidx\.sqlite/.*@.*$</packageUrl>
+        <cve>CVE-2018-8740</cve>
+    </suppress>
+    <suppress until="2027-06-30Z">
+        <notes>SQLite CVE on androidx.sqlite, a wrapper that uses the OS SQLite (D139). Reviewed 2026-12-27.</notes>
+        <packageUrl regex="true">^pkg:maven/androidx\.sqlite/.*@.*$</packageUrl>
+        <cve>CVE-2018-20506</cve>
+    </suppress>
+    <suppress until="2027-06-30Z">
+        <notes>SQLite CVE on androidx.sqlite, a wrapper that uses the OS SQLite (D139). Reviewed 2026-12-27.</notes>
+        <packageUrl regex="true">^pkg:maven/androidx\.sqlite/.*@.*$</packageUrl>
+        <cve>CVE-2015-3416</cve>
+    </suppress>
+    <suppress until="2027-06-30Z">
+        <notes>SQLite CVE on androidx.sqlite, a wrapper that uses the OS SQLite (D139). Reviewed 2026-12-27.</notes>
+        <packageUrl regex="true">^pkg:maven/androidx\.sqlite/.*@.*$</packageUrl>
+        <cve>CVE-2026-11824</cve>
+    </suppress>
+    <suppress until="2027-06-30Z">
+        <notes>SQLite CVE on androidx.sqlite, a wrapper that uses the OS SQLite (D139). Reviewed 2026-12-27.</notes>
+        <packageUrl regex="true">^pkg:maven/androidx\.sqlite/.*@.*$</packageUrl>
+        <cve>CVE-2015-3415</cve>
+    </suppress>
+    <suppress until="2027-06-30Z">
+        <notes>SQLite CVE on androidx.sqlite, a wrapper that uses the OS SQLite (D139). Reviewed 2026-12-27.</notes>
+        <packageUrl regex="true">^pkg:maven/androidx\.sqlite/.*@.*$</packageUrl>
+        <cve>CVE-2015-3414</cve>
+    </suppress>
+    <suppress until="2027-06-30Z">
+        <notes>SQLite CVE on androidx.sqlite, a wrapper that uses the OS SQLite (D139). Reviewed 2026-12-27.</notes>
+        <packageUrl regex="true">^pkg:maven/androidx\.sqlite/.*@.*$</packageUrl>
+        <cve>CVE-2023-7104</cve>
+    </suppress>
+    <suppress until="2027-06-30Z">
+        <notes>SQLite CVE on androidx.sqlite, a wrapper that uses the OS SQLite (D139). Reviewed 2026-12-27.</notes>
+        <packageUrl regex="true">^pkg:maven/androidx\.sqlite/.*@.*$</packageUrl>
+        <cve>CVE-2015-5895</cve>
     </suppress>
     <suppress until="2027-06-30Z">
         <notes>
