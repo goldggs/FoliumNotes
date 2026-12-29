@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEvent
@@ -93,6 +94,8 @@ internal data class InkCanvasInput(
     val colorArgb: Int,
     val pressureEnabled: Boolean,
     val ruler: Ruler,
+    /** The PDF page drawn under the ink, or null for a handwritten page. */
+    val background: ImageBitmap? = null,
 )
 
 /** Calls the canvas makes when input ends. Each one is a single step for the view model. */
@@ -163,7 +166,7 @@ internal fun InkCanvas(
             translate(v.offsetX, v.offsetY)
             scale(v.scale, v.scale, Offset.Zero)
         }) {
-            drawPageContent(current.strokes, current.template, current.pressureEnabled)
+            drawPageContent(current.strokes, current.template, current.pressureEnabled, current.background)
             drawSelectionBox(current.strokes, current.selection)
             if (live.value.isNotEmpty()) {
                 drawInkStroke(

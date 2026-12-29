@@ -1,0 +1,128 @@
+package io.github.goldggs.foliumnotes
+
+import android.net.Uri
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodes
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.waitUntilExactlyOneExists
+import androidx.test.platform.app.InstrumentationRegistry
+import com.google.common.truth.Truth.assertThat
+import io.github.goldggs.foliumnotes.core.common.Outcome
+import io.github.goldggs.foliumnotes.core.data.FileLibraryRepository
+import io.github.goldggs.foliumnotes.feature.editor.INK_CANVAS_TAG
+import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.Test
+import java.io.File
+import java.util.UUID
+import io.github.goldggs.foliumnotes.feature.editor.R as EditorR
+
+/**
+ * A PDF note on the device: open it, draw with each pen, erase with both erasers, select with the lasso, jump to a
+ * page, restart, and check that the ink is still there and the PDF file is unchanged.
+ */
+class PdfNoteTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<MainActivity>()
+
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+
+    private fun text(id: Int) = context.getString(id)
+
+    @Test
+    fun pdfPagesTakeAllToolsAndTheInkSurvivesARestart() {
+        val fixture = copyFixture(context, "pages200.pdf", File(context.cacheDir, "ui-${UUID.randomUUID()}"))
+        val imported = runBlocking { FileLibraryRepository(context).importPdf(null, Uri.fromFile(fixture)) }
+        val note = (imported as Outcome.Success).value
+        compose.activityRule.scenario.recreate()
+        compose.openLibraryNote(note.title)
+
+        compose.onNodeWithText(context.getString(EditorR.string.page_label, 1, 200)).assertIsDisplayed()
+        compose.onAllNodesWithContentDescription(text(EditorR.string.action_add_page)).assertCountEquals(0)
+
+        val pens =
+            listOf(
+                EditorR.string.pen_ballpoint,
+                EditorR.string.pen_fountain,
+                EditorR.string.pen_pencil,
+                EditorR.string.pen_marker,
+                EditorR.string.pen_highlighter,
+                EditorR.string.pen_brush,
+            )
+        pens.forEachIndexed { index, pen ->
+            compose.onNodeWithText(text(pen)).performScrollTo().performClick()
+            val y = 120f + index * 40f
+            compose.mouseStroke(from = Offset(100f, y), to = Offset(300f, y))
+        }
+        compose.assertInkCount(6)
+
+        compose.onNodeWithText(text(EditorR.string.tool_stroke_eraser)).performScrollTo().performClick()
+        compose.mouseStroke(from = Offset(90f, 120f), to = Offset(310f, 120f))
+        compose.assertInkCount(5)
+
+        compose.onNodeWithText(text(EditorR.string.tool_pixel_eraser)).performScrollTo().performClick()
+        val beforePixel = inkCountText()
+        compose.mouseStroke(from = Offset(200f, 160f), to = Offset(210f, 160f))
+        assertThat(inkCountText()).isNotEqualTo(beforePixel)
+        val beforeLasso = inkCountText()
+
+        compose.onNodeWithText(text(EditorR.string.tool_lasso)).performScrollTo().performClick()
+        compose.mousePath(
+            listOf(Offset(80f, 190f), Offset(320f, 190f), Offset(320f, 250f), Offset(80f, 250f), Offset(80f, 190f)),
+        )
+        assertThat(compose.canvasState()).contains("selection")
+        compose.onNodeWithText(text(EditorR.string.action_delete)).performClick()
+        assertThat(inkCountText()).isNotEqualTo(beforeLasso)
+        val inkBeforeRestart = inkCountText()
+
+        compose.onNodeWithContentDescription(text(EditorR.string.action_more)).performClick()
+        compose.onNodeWithText(text(EditorR.string.action_pages)).performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("150")
+        compose.onNodeWithText(text(EditorR.string.action_go)).performClick()
+        compose.onNodeWithText(context.getString(EditorR.string.page_label, 150, 200)).assertIsDisplayed()
+
+        compose.onNodeWithContentDescription(text(EditorR.string.action_back)).performClick()
+        compose.waitUntilExactlyOneExists(hasText(note.title), timeoutMillis = PAGE_LOAD_TIMEOUT_MS)
+        compose.activityRule.scenario.recreate()
+        compose.openLibraryNote(note.title)
+        assertThat(inkCountText()).isEqualTo(inkBeforeRestart)
+
+        val copy = File(context.filesDir, "library/notes/${note.id.value}/pdf/source.pdf")
+        assertThat(copy.readBytes()).isEqualTo(fixtureBytes(context, "pages200.pdf"))
+    }
+
+    private fun inkCountText(): String =
+        compose
+            .onNodeWithTag(INK_CANVAS_TAG)
+            .fetchSemanticsNode()
+            .config
+            .getOrNull(SemanticsProperties.ContentDescription)
+            .orEmpty()
+            .joinToString()
+}
+
+/** Scrolls the library list to [title] and opens it. Waits for the editor canvas. */
+internal fun androidx.compose.ui.test.junit4.ComposeTestRule.openLibraryNote(title: String) {
+    waitUntil(timeoutMillis = PAGE_LOAD_TIMEOUT_MS) { onAllNodes(hasScrollAction()).fetchSemanticsNodes().isNotEmpty() }
+    onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText(title))
+    onAllNodesWithText(title).onFirst().performClick()
+    waitUntilExactlyOneExists(hasTestTag(INK_CANVAS_TAG), timeoutMillis = PAGE_LOAD_TIMEOUT_MS)
+}

@@ -80,7 +80,13 @@ jobs:
           api-level: 34
           arch: x86_64
           target: google_apis
-          script: ./gradlew connectedDebugAndroidTest --stacktrace
+          script: |
+            ./gradlew connectedDebugAndroidTest --stacktrace
+            status=$?
+            # Review screenshots the editor tests save to the app's external files folder.
+            mkdir -p screenshots
+            adb pull /sdcard/Android/data/io.github.goldggs.foliumnotes/files/screenshots screenshots/ || true
+            exit $status
       - name: Upload instrumented test results (XML and HTML) when a test fails
         if: always()
         uses: actions/upload-artifact@v4
@@ -89,6 +95,7 @@ jobs:
           path: |
             **/build/outputs/androidTest-results/connected/**/*.xml
             **/build/reports/androidTests/connected/**
+            screenshots/**
           if-no-files-found: warn
           retention-days: 14
 

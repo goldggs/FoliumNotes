@@ -27,5 +27,7 @@ public enum class FailureReason {
     INVALID_NAME,
     NAME_TAKEN,
     INVALID_MOVE,
+    PDF_PASSWORD,
+    PDF_UNREADABLE,
     UNKNOWN,
 }

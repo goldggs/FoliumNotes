@@ -17,6 +17,11 @@ import io.github.goldggs.foliumnotes.core.model.SearchScope
 
 /** In-memory repository for ViewModel tests. Mirrors the rules of the real store that the UI depends on. */
 internal class FakeLibraryRepository : LibraryRepository {
+    override suspend fun importPdf(
+        folderId: NodeId?,
+        source: android.net.Uri,
+    ): Outcome<Note> = Outcome.Failure(FailureReason.UNKNOWN)
+
     val folders = linkedMapOf<NodeId, Folder>()
     val notes = linkedMapOf<NodeId, Note>()
     var failReads: FailureReason? = null

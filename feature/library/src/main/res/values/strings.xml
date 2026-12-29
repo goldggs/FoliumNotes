@@ -42,7 +42,8 @@
     <string name="delete_folder_message">Delete folder "%1$s" and %2$s? This cannot be undone.</string>
     <string name="move_title">Move to</string>
     <string name="move_to_root">Library (top level)</string>
-    <string name="not_available_yet">This action is not available in this build.</string>
+    <string name="error_pdf_password">This PDF is password protected, so FoliumNotes cannot open it.</string>
+    <string name="error_pdf_unreadable">This file cannot be read as a PDF.</string>
     <string name="error_name_empty">Enter a name.</string>
     <string name="error_name_too_long">Names can be up to 100 characters.</string>
     <string name="error_name_characters">Names cannot contain these characters: slash, backslash, colon, asterisk, question mark, quotes, angle brackets, bar.</string>

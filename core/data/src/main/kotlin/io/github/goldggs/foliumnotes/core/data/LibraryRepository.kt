@@ -1,5 +1,5 @@
 package io.github.goldggs.foliumnotes.core.data
-
+import android.net.Uri
 import io.github.goldggs.foliumnotes.core.common.Outcome
 import io.github.goldggs.foliumnotes.core.model.DeleteSummary
 import io.github.goldggs.foliumnotes.core.model.Folder
@@ -50,6 +50,16 @@ public interface LibraryRepository {
 
     /** Deletes a folder with everything inside it. */
     public suspend fun deleteFolder(id: NodeId): Outcome<DeleteSummary>
+
+    /**
+     * Imports the PDF at [source] as a new PDF note in [folderId], or at the root when it is null. The file is copied
+     * into the app's storage; the original is not read again. Fails with PDF_PASSWORD or PDF_UNREADABLE when the
+     * file cannot be used. Nothing is left behind after a failure.
+     */
+    public suspend fun importPdf(
+        folderId: NodeId?,
+        source: Uri,
+    ): Outcome<Note>
 
     /** Creates a handwritten note in [folderId], or at the root when it is null. */
     public suspend fun createNote(

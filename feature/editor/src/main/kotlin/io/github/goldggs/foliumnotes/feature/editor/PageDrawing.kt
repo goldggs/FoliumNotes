@@ -6,12 +6,15 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.IntSize
 import io.github.goldggs.foliumnotes.core.ink.InkStroke
 import io.github.goldggs.foliumnotes.core.ink.PageGeometry
 import io.github.goldggs.foliumnotes.core.ink.PageTemplate
@@ -38,9 +41,18 @@ internal fun DrawScope.drawPageContent(
     strokes: List<InkStroke>,
     template: PageTemplate,
     pressureEnabled: Boolean,
+    background: ImageBitmap? = null,
 ) {
     drawRect(Color.White, size = Size(PageGeometry.WIDTH, PageGeometry.HEIGHT))
-    drawTemplate(template)
+    if (background != null) {
+        drawImage(
+            background,
+            dstSize = IntSize(PageGeometry.WIDTH.toInt(), PageGeometry.HEIGHT.toInt()),
+            filterQuality = FilterQuality.Medium,
+        )
+    } else {
+        drawTemplate(template)
+    }
     val (beneath, above) = strokes.partition { PenType.fromId(it.penId).finish.beneathInk }
     beneath.forEach { drawInkStroke(it, pressureEnabled) }
     above.forEach { drawInkStroke(it, pressureEnabled) }

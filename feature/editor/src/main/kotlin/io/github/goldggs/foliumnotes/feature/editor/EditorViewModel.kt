@@ -1,5 +1,7 @@
 package io.github.goldggs.foliumnotes.feature.editor
 
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -18,6 +20,7 @@ import io.github.goldggs.foliumnotes.core.ink.PixelEraser
 import io.github.goldggs.foliumnotes.core.ink.Ruler
 import io.github.goldggs.foliumnotes.core.ink.StrokeEdits
 import io.github.goldggs.foliumnotes.core.model.NodeId
+import io.github.goldggs.foliumnotes.core.model.NoteKind
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -64,6 +67,11 @@ public class EditorViewModel
         private var pageListOpen: Boolean = false
         private var notice: FailureReason? = null
 
+        /** True for a PDF note. Page n of the note is PDF page n, so pages cannot be added, removed, or reordered. */
+        private var isPdf: Boolean = false
+        private var pdfPage: ImageBitmap? = null
+        private var pdfFailed: Boolean = false
+
         /** Strokes of an eraser or selection-move gesture in progress. Null when no such gesture runs. */
         private var preview: List<InkStroke>? = null
 
@@ -93,6 +101,7 @@ public class EditorViewModel
                     }
                 noteId = id
                 loadedTitle = note.title
+                isPdf = note.kind == NoteKind.PDF
                 val count =
                     when (val outcome = pages.pageCount(id)) {
                         is Outcome.Success -> outcome.value
@@ -282,6 +291,7 @@ public class EditorViewModel
         /** Adds a page with [template] at the end and opens it. */
         public fun addPage(template: PageTemplate) {
             val id = noteId ?: return
+            if (isPdf) return
             if (preview != null) return
             enqueue {
                 when (val outcome = pages.addPage(id, template)) {
@@ -298,6 +308,7 @@ public class EditorViewModel
         /** Deletes the open page. The screen asks for confirmation first. A note keeps at least one page. */
         public fun deletePage(number: Int = pageNumber) {
             val id = noteId ?: return
+            if (isPdf) return
             if (preview != null || pageCount < 2 || number !in 1..pageCount) return
             enqueue {
                 when (val outcome = pages.deletePage(id, number)) {
@@ -315,6 +326,7 @@ public class EditorViewModel
         /** Copies the open page to the slot after it and opens the copy. */
         public fun duplicatePage(number: Int = pageNumber) {
             val id = noteId ?: return
+            if (isPdf) return
             if (preview != null || number !in 1..pageCount) return
             enqueue {
                 when (val outcome = pages.duplicatePage(id, number)) {
@@ -341,6 +353,7 @@ public class EditorViewModel
             to: Int,
         ) {
             val id = noteId ?: return
+            if (isPdf) return
             if (preview != null || from == to) return
             if (!validPage(from) || !validPage(to)) return
             enqueue {
@@ -370,6 +383,12 @@ public class EditorViewModel
             pageListOpen = false
             thumbnails = emptyList()
             publish()
+        }
+
+        /** Closes the PDF file of the note, if it is open. Called when the screen closes. Pages render again on demand. */
+        public fun closeDocument() {
+            val id = noteId ?: return
+            if (isPdf) enqueue { pages.releasePdf(id) }
         }
 
         /** Saves pending ink now. Called when the app goes to the background and when the screen closes. */
@@ -419,6 +438,12 @@ public class EditorViewModel
             work.trySend { writeInk(write) }
         }
 
+        /** The PDF page as an image, or null when it cannot be rendered. The page shows blank with a message then. */
+        private suspend fun renderPdf(
+            id: NodeId,
+            number: Int,
+        ): ImageBitmap? = (pages.renderPdfPage(id, number) as? Outcome.Success)?.value?.asImageBitmap()
+
         /** Runs [job] after any pending save, so the job never sees ink that has not reached the disk. */
         private fun enqueue(job: suspend () -> Unit) {
             flushNow()
@@ -441,6 +466,8 @@ public class EditorViewModel
                     pageNumber = number
                     pageTemplate = outcome.value.template
                     history = InkHistory(outcome.value.strokes)
+                    pdfPage = if (isPdf) renderPdf(id, number) else null
+                    pdfFailed = isPdf && pdfPage == null
                     preview = null
                     selection = emptySet()
                     saveFailed = false
@@ -493,6 +520,9 @@ public class EditorViewModel
             mutable.value =
                 EditorUiState.Ready(
                     title = title,
+                    pdfPage = pdfPage,
+                    pdfFailed = pdfFailed,
+                    editablePages = !isPdf,
                     strokes = preview ?: history.current,
                     tool = tool,
                     pen = pen,
@@ -575,6 +605,12 @@ public sealed interface EditorUiState {
         public val thumbnails: List<InkPage>,
         public val pageListOpen: Boolean,
         public val notice: FailureReason?,
+        /** The PDF page as an image. Null for a handwritten page or when the page could not be rendered. */
+        public val pdfPage: ImageBitmap?,
+        /** True when a PDF page could not be rendered. The screen says so. */
+        public val pdfFailed: Boolean,
+        /** False for a PDF note: its pages cannot be added, copied, moved, or deleted. */
+        public val editablePages: Boolean,
     ) : EditorUiState
 
     /** The note could not be read. [reason] is kept for tests and is not shown raw. */

@@ -3,6 +3,8 @@
 package io.github.goldggs.foliumnotes.feature.library
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -88,6 +90,11 @@ public fun LibraryScreen(
     val state by viewModel.ui.collectAsStateWithLifecycle()
     val snackbarHost = remember { SnackbarHostState() }
     val messageString = state.message?.let { messageText(it) }
+    val importPicker =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) viewModel.importPdf(uri)
+        }
+    val requestImport: () -> Unit = { importPicker.launch(arrayOf("application/pdf")) }
 
     BackHandler(enabled = state.searchOpen || state.path.isNotEmpty()) {
         if (state.searchOpen) viewModel.setSearchOpen(false) else viewModel.goUp()
@@ -112,12 +119,13 @@ public fun LibraryScreen(
                 BottomActions(
                     onNewFolder = viewModel::showNewFolder,
                     onNewNote = viewModel::showNewNote,
+                    onImport = requestImport,
                 )
             }
         },
         snackbarHost = { SnackbarHost(snackbarHost) },
     ) { padding ->
-        ScreenBody(state, viewModel, Modifier.fillMaxSize().padding(padding))
+        ScreenBody(state, viewModel, requestImport, Modifier.fillMaxSize().padding(padding))
     }
 
     state.dialog?.let { dialog -> LibraryDialogHost(dialog, viewModel) }
@@ -127,6 +135,7 @@ public fun LibraryScreen(
 private fun ScreenBody(
     state: LibraryUiState,
     viewModel: LibraryViewModel,
+    onImport: () -> Unit,
     modifier: Modifier,
 ) {
     Column(modifier = modifier) {
@@ -139,7 +148,7 @@ private fun ScreenBody(
                 EmptyBody(
                     folderName = screen.folderName,
                     onNewFolder = viewModel::showNewFolder,
-                    onImport = viewModel::importPdf,
+                    onImport = onImport,
                 )
             is LibraryState.Content -> ContentBody(screen, state, viewModel)
             is LibraryState.Error -> ErrorBody(screen.reason, viewModel::refresh)
@@ -540,6 +549,7 @@ private fun MenuItem(
 private fun BottomActions(
     onNewFolder: () -> Unit,
     onNewNote: () -> Unit,
+    onImport: () -> Unit,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -558,6 +568,12 @@ private fun BottomActions(
         ) {
             Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
             Text(stringResource(R.string.action_new_note), modifier = Modifier.padding(start = 8.dp))
+        }
+        OutlinedButton(
+            onClick = onImport,
+            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+        ) {
+            Text(stringResource(R.string.action_import_pdf))
         }
     }
 }
@@ -748,6 +764,8 @@ internal fun failureText(reason: FailureReason): Int =
         FailureReason.INVALID_NAME -> R.string.error_name_characters
         FailureReason.NAME_TAKEN -> R.string.error_name_taken
         FailureReason.INVALID_MOVE -> R.string.error_invalid_move
+        FailureReason.PDF_PASSWORD -> R.string.error_pdf_password
+        FailureReason.PDF_UNREADABLE -> R.string.error_pdf_unreadable
         FailureReason.UNKNOWN -> R.string.error_generic
     }
 
@@ -755,5 +773,4 @@ internal fun failureText(reason: FailureReason): Int =
 private fun messageText(message: LibraryMessage): String =
     when (message) {
         is LibraryMessage.Failed -> stringResource(failureText(message.reason))
-        LibraryMessage.ImportUnavailable -> stringResource(R.string.not_available_yet)
     }
