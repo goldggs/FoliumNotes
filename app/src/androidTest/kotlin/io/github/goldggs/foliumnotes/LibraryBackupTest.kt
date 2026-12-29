@@ -121,8 +121,10 @@ class LibraryBackupTest {
         compose.onAllNodesWithText(folderName).assertCountEquals(1)
         compose.onAllNodesWithText(copyName).assertCountEquals(1)
 
-        // The restored folder holds the same PDF note.
+        // The new folder is a wrapper (D75) that holds the exported folder, which holds the same PDF note.
         compose.onAllNodesWithText(copyName).onFirst().performClick()
+        compose.waitUntilAtLeastOneExists(hasText(folderName), LOAD_MS)
+        compose.onAllNodesWithText(folderName).onFirst().performClick()
         compose.waitUntilAtLeastOneExists(hasText(seededNoteTitle), LOAD_MS)
     }
 
