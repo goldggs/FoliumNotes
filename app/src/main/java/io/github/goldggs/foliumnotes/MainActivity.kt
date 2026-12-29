@@ -16,6 +16,8 @@ import io.github.goldggs.foliumnotes.core.data.AppSettingsStore
 import io.github.goldggs.foliumnotes.core.data.ThemeMode
 import io.github.goldggs.foliumnotes.core.designsystem.FoliumTheme
 import io.github.goldggs.foliumnotes.feature.editor.EditorScreen
+import io.github.goldggs.foliumnotes.feature.feedback.FeedbackScreen
+import io.github.goldggs.foliumnotes.feature.feedback.ReportContext
 import io.github.goldggs.foliumnotes.feature.library.LibraryScreen
 import io.github.goldggs.foliumnotes.feature.settings.CrashNotice
 import io.github.goldggs.foliumnotes.feature.settings.SettingsScreen
@@ -39,22 +41,52 @@ class MainActivity : ComponentActivity() {
             FoliumTheme(darkTheme = settings.theme.isDark()) {
                 var openedNoteId by rememberSaveable { mutableStateOf<String?>(null) }
                 var settingsOpen by rememberSaveable { mutableStateOf(false) }
+                var reportFrom by rememberSaveable { mutableStateOf<String?>(null) }
+                var crashNoticeDone by rememberSaveable { mutableStateOf(false) }
                 val noteId = openedNoteId
+                val from = reportFrom
                 when {
+                    from != null ->
+                        FeedbackScreen(
+                            report = reportContext(from, settings.defaultPen.name),
+                            crashReview = from == REPORT_FROM_CRASH,
+                            onBack = { reportFrom = null },
+                            onSent = { crashNoticeDone = true },
+                        )
                     noteId != null -> EditorScreen(noteId = noteId, onBack = { openedNoteId = null })
-                    settingsOpen -> SettingsScreen(onBack = { settingsOpen = false })
+                    settingsOpen ->
+                        SettingsScreen(
+                            onBack = { settingsOpen = false },
+                            onReportProblem = { reportFrom = REPORT_FROM_SETTINGS },
+                        )
                     else ->
                         LibraryScreen(
                             onOpenNote = { openedNoteId = it.value },
                             onOpenSettings = { settingsOpen = true },
                         )
                 }
-                CrashNotice()
+                if (from == null && !crashNoticeDone) {
+                    CrashNotice(onReview = { reportFrom = REPORT_FROM_CRASH })
+                }
                 UpdatePrompt()
             }
         }
     }
 }
+
+private const val REPORT_FROM_SETTINGS = "settings"
+private const val REPORT_FROM_CRASH = "crash"
+
+/** What the report composer knows about where it was opened from. The pen is the default pen from Settings. */
+private fun reportContext(
+    from: String,
+    defaultPen: String,
+): ReportContext =
+    if (from == REPORT_FROM_CRASH) {
+        ReportContext(trigger = "Crash notice > Review report", pen = defaultPen)
+    } else {
+        ReportContext(trigger = "Settings > Report a problem", pen = defaultPen)
+    }
 
 /** Whether the dark scheme is used. [ThemeMode.SYSTEM] follows the device. */
 @Composable

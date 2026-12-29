@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="action_back">Back</string>
+    <string name="report_title">Report a problem</string>
+    <string name="report_title_field">Title</string>
+    <string name="report_title_counter">%1$d of 100</string>
+    <string name="report_category">Category</string>
+    <string name="report_description">Description (optional)</string>
+    <string name="report_description_counter">%1$d of 2000</string>
+    <string name="report_diagnostics">Diagnostics</string>
+    <string name="report_diagnostics_help">Choose what to include. Note content is never included.</string>
+    <string name="report_loading">Loading…</string>
+    <string name="report_preview">Preview report</string>
+    <string name="report_public">This report will be posted publicly on GitHub.</string>
+    <string name="report_exact_text">Exact text to be sent</string>
+    <string name="report_edit">Edit</string>
+    <string name="report_send">Send report</string>
+    <string name="report_sending">Sending…</string>
+    <string name="report_sent">Report sent. Thank you.</string>
+    <string name="report_sent_issue">Issue number %1$d</string>
+    <string name="report_failed">Could not send. You can share it instead.</string>
+    <string name="report_share">Share as text file</string>
+    <string name="report_share_chooser">Share report</string>
+    <string name="report_done">Done</string>
+    <string name="report_problem_title_missing">Enter a title.</string>
+    <string name="report_problem_title_too_long">The title must be 100 characters or fewer.</string>
+    <string name="report_problem_description_too_long">The description must be 2000 characters or fewer.</string>
+
+    <string name="category_drawing">Drawing</string>
+    <string name="category_pdf">PDF</string>
+    <string name="category_folders">Folders</string>
+    <string name="category_import_export">Import or export</string>
+    <string name="category_other">Other</string>
+    <string name="category_crash">Crash</string>
+
+    <string name="diag_app_version">App version and build</string>
+    <string name="diag_android">Android version and API level</string>
+    <string name="diag_device">Manufacturer and model</string>
+    <string name="diag_screen">Screen size and density</string>
+    <string name="diag_storage">Free storage</string>
+    <string name="diag_trigger">Screen and action</string>
+    <string name="diag_logs">Last 50 log lines (redacted)</string>
+    <string name="diag_crash">Last crash trace</string>
+    <string name="diag_pen">Pen type</string>
+    <string name="diag_pen_width">Pen width</string>
+    <string name="diag_tool">Tool in use</string>
+    <string name="diag_page_count">Page count</string>
+    <string name="diag_stroke_count">Stroke count</string>
+    <string name="diag_note_title">Note title</string>
+    <string name="diag_folder_name">Folder name</string>
+    <string name="diag_file_names">File names</string>
+    <string name="diag_pdf_names">PDF names</string>
+</resources>
