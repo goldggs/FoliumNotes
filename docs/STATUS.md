@@ -21,7 +21,7 @@ Phase 6 fix history on this branch: `07ac155` (feature), `2c53fb8` (annotation t
 - Sending while `SUGGESTIONS_ENDPOINT` is empty shows "Suggestions are not available in this build." and sends nothing. The endpoint stays a placeholder until the owner deploys the relay.
 - `suggestions-relay/`: Worker with validation, 5 per hour per hashed client key in its own KV namespace, GraphQL `createDiscussion` in Ideas, fixed template with collapsed diagnostics, 503 while owner IDs are placeholders, mocked tests (Node 22 in CI).
 - Tests: `SuggestionTextTest` (defaults, required fields, redaction, exact text, JSON body) and relay tests (22 cases).
-- Status at writing: code pushed on `phase/07b-suggestions` (PR #27, draft). CI result is recorded when the PR is merged.
+- CI: run 52596148390 on `dfef302` is green on all four jobs (build, lint, unit tests, relay typecheck and tests, instrumented tests, signing dry run). PR #27.
 
 Owner steps (not blocking; listed in `suggestions-relay/README.md`):
 - Enable Discussions on `ianthella/FoliumNotes` (currently disabled, so nothing can post yet).
