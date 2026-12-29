@@ -53,6 +53,13 @@ android {
             isMinifyEnabled = false
             isDebuggable = true
         }
+        // Macrobenchmark target (spec 10): release code and R8, but debuggable false and signed with the debug key,
+        // so the benchmark can run on a device without the release keystore.
+        create("benchmark") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("release")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

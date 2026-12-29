@@ -16,6 +16,7 @@ dependencyResolutionManagement {
 rootProject.name = "FoliumNotes"
 include(
     ":app",
+    ":benchmark",
     ":feature:library",
     ":feature:editor",
     ":feature:pdf",
