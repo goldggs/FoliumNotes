@@ -60,8 +60,10 @@ internal fun LicensesContent(
     }
 }
 
-internal fun appInfo(context: Context): AppInfo {
-    val unknown = context.getString(R.string.unknown_value)
+internal fun appInfo(
+    context: Context,
+    unknown: String,
+): AppInfo {
     val info = runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.getOrNull()
     return AppInfo(
         versionName = info?.versionName ?: unknown,

@@ -81,7 +81,8 @@ public fun SettingsScreen(
     val settings by viewModel.settings.collectAsState()
     val message by viewModel.message.collectAsState()
     val snackbarHost = remember { SnackbarHostState() }
-    val info = remember { appInfo(context) }
+    val unknown = stringResource(R.string.unknown_value)
+    val info = remember { appInfo(context, unknown) }
     val apacheText = remember { readRaw(context, R.raw.apache_license_2_0) }
     val oflText = remember { readRaw(context, R.raw.ofl_literata) }
     var licensesOpen by rememberSaveable { mutableStateOf(false) }
@@ -96,18 +97,20 @@ public fun SettingsScreen(
             onBack()
         }
     }
+    val text = message?.let { settingsMessageText(it) }.orEmpty()
+    val openLabel = stringResource(R.string.action_open)
     LaunchedEffect(message) {
-        when (val shown = message ?: return@LaunchedEffect) {
-            is SettingsMessage.Saved -> {
-                val result =
-                    snackbarHost.showSnackbar(
-                        message = context.getString(R.string.export_saved, shown.name),
-                        actionLabel = context.getString(R.string.action_open),
-                        duration = SnackbarDuration.Long,
-                    )
-                if (result == SnackbarResult.ActionPerformed) openSaved(context, shown.uri)
-            }
-            SettingsMessage.ExportFailed -> snackbarHost.showSnackbar(context.getString(R.string.export_failed))
+        val shown = message ?: return@LaunchedEffect
+        if (shown is SettingsMessage.Saved) {
+            val result =
+                snackbarHost.showSnackbar(
+                    message = text,
+                    actionLabel = openLabel,
+                    duration = SnackbarDuration.Long,
+                )
+            if (result == SnackbarResult.ActionPerformed) openSaved(context, shown.uri)
+        } else {
+            snackbarHost.showSnackbar(text)
         }
         viewModel.messageShown()
     }
@@ -129,6 +132,13 @@ public fun SettingsScreen(
         )
     }
 }
+
+@Composable
+private fun settingsMessageText(message: SettingsMessage): String =
+    when (message) {
+        is SettingsMessage.Saved -> stringResource(R.string.export_saved, message.name)
+        SettingsMessage.ExportFailed -> stringResource(R.string.export_failed)
+    }
 
 private fun settingsActions(
     viewModel: SettingsViewModel,
