@@ -279,7 +279,8 @@ class LibraryImportTest {
             }.toSet()
         for ((path, bytes) in ready.files) {
             val obj = json(bytes)
-            if (path.endsWith("/folder.json")) {
+            // The wrapper's parent is the target folder, which is not part of the import.
+            if (path.endsWith("/folder.json") && path != "folders/${ready.wrapperId}/folder.json") {
                 val parent = obj["parentId"]?.takeUnless { it is JsonNull }?.jsonPrimitive?.content
                 assertThat(parent == null || parent in folderIds).isTrue()
             }
