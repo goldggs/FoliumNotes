@@ -2,40 +2,34 @@
 
 Last updated on branch `phase/04-export`, head `d9e0f30`. Phase 4 (export and import) is in progress. Pull request #23 is a draft. CI on `d9e0f30` is green: static checks, detekt, lint, unit tests, the build, the signing dry run, and all instrumented emulator tests (run `52548331913`). Commit `3c7c2a6` is a diagnostic commit with a broken build (non-exhaustive `when`); it was made to bisect a test failure and is kept in history.
 
+Last updated on branch `phase/04-export`, head `efe6eec`. Phase 4 (export and import) passed its gate. CI on `efe6eec` is green: build, lint, unit tests, detekt, signing dry run, and all instrumented emulator tests (run `52560979280`). Commit `3c7c2a6` is a diagnostic commit with a broken build (non-exhaustive `when`); it was made to bisect a test failure and is kept in history.
+
 ## Current state
 
 - Phase 1 (library): done and merged into `main` as `798692b` (PR #20).
 - Phase 2 (editor): done and merged into `main` through PR #21 (last Phase 2 commit `84ba34c`).
 - Phase 3 (PDF): done and merged through PR #22 (`main` at `41cf569`).
-- Phase 4 (export and import): in progress. Status per acceptance criterion is below.
+- Phase 4 (export and import): done on `phase/04-export` (PR #23), gate met on `efe6eec`. Merge into `main` follows this update.
 - Phases 5 to 7b: not started.
 
 ## Phase 4 status
 
-Verified in code and CI on `d9e0f30`:
+Verified in code and CI on `efe6eec` (run `52560979280`):
 
-- `.fnbackup` export of a folder subtree or the whole library, to a user-chosen file (`BackupTest`, `LibraryImportTest`, `ExportRoundTripTest`).
+- `.fnbackup` export of a folder subtree or the whole library, to a user-chosen file (`BackupTest`, `LibraryImportTest`, `ExportRoundTripTest`, `LibraryBackupTest` through the library screen with stubbed pickers).
 - `.fnbackup` round trip: export, delete, restore. The PDF note comes back with its `source.pdf` byte for byte (`ExportRoundTripTest`). Ink and page data are compared byte for byte under new IDs (`RestoreBackupTest`, `BackupTest`).
-- Import refusals with a plain reason and no change: zip slip, absolute and backslash paths, size and count limits, missing or malformed manifest, wrong version, hash mismatch, file set mismatch, not a library (`BackupTest`, `LibraryImportTest`, `RestoreBackupTest`).
-- Import never overwrites: a name taken by a sibling gets a number (`RestoreBackupTest`, `ConflictNames`). A failed publish leaves the library unchanged (`BackupTest`, `RestoreBackupTest`).
-- PDF export writes a valid PDF of the note's pages (`ExportRoundTripTest` checks the header and the 200-page count).
-- The export and import actions are in the library menus and the top bar overflow.
+- Import refusals with a plain reason and no change: zip slip, absolute and backslash paths, size and count limits, missing or malformed manifest, wrong version, hash mismatch, file set mismatch, dangling references, not a library (`BackupTest`, `LibraryImportTest`, `RestoreBackupTest`).
+- Interrupted import leaves the library unchanged (`RestoreBackupTest`, `BackupTest`).
+- Import never overwrites: the restored folder is a new wrapper folder named with a number when taken (D75). Verified in `RestoreBackupTest` and `LibraryBackupTest`.
+- PDF export writes a valid PDF of the note's pages with ink on top of the page (`NoteExportTest`, `ExportRoundTripTest`).
+- PNG export writes one file per page at 1240 by 1754 pixels, with ink only on its own page (`NoteExportTest`).
+- The export and import actions are in the library menus and the top bar overflow. The "Saved to <name>" message has an Open action.
+- `docs/FORMAT.md` matches the code (checked in review, and CI green on the same commit).
 
-Not yet verified (Phase 4 gate is not met):
+Known limits, not blocking the gate:
 
-- PNG export has no automated test. `NoteWriter` is internal to `core:data`, and the export needs a SAF folder that a test cannot choose. Verifying it needs a test seam.
-- PDF export of ink on top of the page is not tested with real ink. The export test uses an imported PDF with no ink.
-- The `.fnbackup` round trip is tested through the repository, not through the file picker UI.
-- Detekt has run on the changed modules with exit 0 on the local CLI, including `MIN_PARTS`.
-- `docs/FORMAT.md` covers the backup format. Its wording was not reviewed after the export change.
-- No device run of the save and open-after-export flow ("Saved to <name>" action).
-
-## Phase 4 next steps
-
-1. Add a PNG export test with a test seam for the folder writer, and a PDF export test with ink.
-2. Add a UI test for `.fnbackup` export and import through the library screen.
-3. Review `docs/FORMAT.md` against the code.
-4. When all items pass in CI: mark PR #23 ready, merge, update this file first, then start Phase 5.
+- PNG and PDF export are tested at the repository level. The menu flows for them are not tested on the device. The `.fnbackup` menu flow is.
+- The Open action after a save is not device-tested. It opens the saved file with an external viewer.
 
 ## Phase 3 checks
 
