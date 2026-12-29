@@ -5,6 +5,9 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.provider.OpenableColumns
 import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.goldggs.foliumnotes.core.backup.BackupReader
+import io.github.goldggs.foliumnotes.core.backup.BackupResult
+import io.github.goldggs.foliumnotes.core.backup.BackupWriter
 import io.github.goldggs.foliumnotes.core.common.FailureReason
 import io.github.goldggs.foliumnotes.core.common.Outcome
 import io.github.goldggs.foliumnotes.core.common.SystemTimeSource
@@ -26,6 +29,7 @@ import io.github.goldggs.foliumnotes.core.pdf.PdfProbeResult
 import io.github.goldggs.foliumnotes.core.pdf.copyPdfAtomically
 import io.github.goldggs.foliumnotes.core.pdf.probePdf
 import io.github.goldggs.foliumnotes.core.storage.LibraryStore
+import io.github.goldggs.foliumnotes.core.storage.RestoreResult
 import io.github.goldggs.foliumnotes.core.storage.PageStore
 import io.github.goldggs.foliumnotes.core.storage.RoomLibraryIndex
 import kotlinx.coroutines.Dispatchers
@@ -33,6 +37,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -247,6 +252,65 @@ public class FileLibraryRepository private constructor(
     override suspend fun duplicateNote(id: NodeId): Outcome<Note> = onIo { store.duplicateNote(id) }
 
     override suspend fun deleteNote(id: NodeId): Outcome<Unit> = onIo { store.deleteNote(id) }
+
+    override suspend fun exportBackup(
+        folderId: NodeId?,
+        destination: Uri,
+        appVersion: String,
+    ): Outcome<Unit> = withContext(Dispatchers.IO) { exportBackupNow(folderId, destination, appVersion) }
+
+    override suspend fun restoreBackup(
+        source: Uri,
+        displayName: String,
+        parentId: NodeId?,
+    ): RestoreResult = withContext(Dispatchers.IO) { restoreBackupNow(source, displayName, parentId) }
+
+    private fun exportBackupNow(
+        folderId: NodeId?,
+        destination: Uri,
+        appVersion: String,
+    ): Outcome<Unit> =
+        when (val files = store.exportFiles(folderId)) {
+            is Outcome.Success -> writeArchive(files.value, destination, appVersion)
+            is Outcome.Failure -> Outcome.Failure(files.reason)
+            Outcome.Loading -> Outcome.Failure(FailureReason.UNKNOWN)
+        }
+
+    /** Writes the archive. Raw exception text is never shown to users (spec 11); only the category is kept. */
+    @Suppress("SwallowedException") // The category below is the only detail the app keeps.
+    private fun writeArchive(
+        files: Map<String, ByteArray>,
+        destination: Uri,
+        appVersion: String,
+    ): Outcome<Unit> =
+        try {
+            val out = resolver.openOutputStream(destination, "wt")
+            if (out == null) {
+                Outcome.Failure(FailureReason.DENIED)
+            } else {
+                out.use { BackupWriter.write(files, appVersion, Instant.now().toString(), it) }
+                Outcome.Success(Unit)
+            }
+        } catch (error: IOException) {
+            Outcome.Failure(FailureReason.UNKNOWN)
+        }
+
+    private fun restoreBackupNow(
+        source: Uri,
+        displayName: String,
+        parentId: NodeId?,
+    ): RestoreResult {
+        val input = resolver.openInputStream(source) ?: return RestoreResult.Failed(FailureReason.DENIED)
+        return input.use { stream ->
+            when (val result = BackupReader.read(stream)) {
+                is BackupResult.Invalid -> RestoreResult.Refused(result.problem)
+                is BackupResult.Valid -> store.restoreBackup(result.files, backupName(displayName), parentId)
+            }
+        }
+    }
+
+    private fun backupName(displayName: String): String =
+        displayName.removeSuffix(".fnbackup").trim().ifEmpty { "Restored backup" }
 
     override suspend fun note(id: NodeId): Outcome<Note> = onIo { store.note(id) }
 

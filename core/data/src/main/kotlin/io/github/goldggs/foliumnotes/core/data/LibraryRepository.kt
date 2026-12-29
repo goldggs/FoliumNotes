@@ -8,6 +8,7 @@ import io.github.goldggs.foliumnotes.core.model.NodeId
 import io.github.goldggs.foliumnotes.core.model.Note
 import io.github.goldggs.foliumnotes.core.model.SearchResults
 import io.github.goldggs.foliumnotes.core.model.SearchScope
+import io.github.goldggs.foliumnotes.core.storage.RestoreResult
 
 /**
  * The library as the UI sees it. Files are the source of truth; implementations must never
@@ -87,4 +88,18 @@ public interface LibraryRepository {
 
     /** One note, for opening it. */
     public suspend fun note(id: NodeId): Outcome<Note>
+
+    /** Writes the subtree below [folderId] (null for the whole library) as a `.fnbackup` to [destination]. */
+    public suspend fun exportBackup(
+        folderId: NodeId?,
+        destination: Uri,
+        appVersion: String,
+    ): Outcome<Unit>
+
+    /** Checks the `.fnbackup` at [source] and restores it as a new folder inside [parentId]. */
+    public suspend fun restoreBackup(
+        source: Uri,
+        displayName: String,
+        parentId: NodeId?,
+    ): RestoreResult
 }

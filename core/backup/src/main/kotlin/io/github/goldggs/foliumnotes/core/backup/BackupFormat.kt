@@ -36,6 +36,7 @@ public enum class BackupProblem {
     UNSUPPORTED_VERSION,
     FILE_SET_MISMATCH,
     HASH_MISMATCH,
+    NOT_A_LIBRARY,
 }
 
 /**
