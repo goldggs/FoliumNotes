@@ -2,6 +2,9 @@ package io.github.goldggs.foliumnotes.core.storage
 
 import io.github.goldggs.foliumnotes.core.common.FailureReason
 import io.github.goldggs.foliumnotes.core.common.Outcome
+import io.github.goldggs.foliumnotes.core.backup.ImportPlan
+import io.github.goldggs.foliumnotes.core.backup.LibraryExport
+import io.github.goldggs.foliumnotes.core.backup.LibraryImport
 import io.github.goldggs.foliumnotes.core.common.TimeSource
 import io.github.goldggs.foliumnotes.core.model.ConflictNames
 import io.github.goldggs.foliumnotes.core.model.DeleteSummary
@@ -258,6 +261,39 @@ public class LibraryStore(
             deleteDirectory(noteDirectory(id))
             index.removeNote(id)
         }
+
+    /** Collects the files of the subtree below [folderId] (null for the whole library), keyed by archive path. */
+    public fun exportFiles(folderId: NodeId?): Outcome<Map<String, ByteArray>> =
+        reading { LibraryExport.collect(root, folderId?.value) }
+
+    /**
+     * Restores a validated backup as a new folder inside [parentId]. Every item gets a new ID, and the folder name is
+     * made unique with [ConflictNames]. The library changes only when the whole restore succeeds.
+     */
+    public fun restoreBackup(
+        files: Map<String, ByteArray>,
+        wrapperName: String,
+        parentId: NodeId?,
+    ): RestoreResult {
+        val outcome =
+            writing {
+                requireFolder(parentId)
+                val name = ConflictNames.resolve(validName(wrapperName), index.childFolders(parentId).map { it.name })
+                when (val plan = LibraryImport.planImport(files, name, parentId?.value, time.nowMillis(), newId)) {
+                    is ImportPlan.Refused -> RestoreResult.Refused(plan.problem)
+                    is ImportPlan.Ready -> {
+                        LibraryPublish.publish(root, plan.files)
+                        verified = false
+                        RestoreResult.Restored(NodeId(plan.wrapperId))
+                    }
+                }
+            }
+        return when (outcome) {
+            is Outcome.Success -> outcome.value
+            is Outcome.Failure -> RestoreResult.Failed(outcome.reason)
+            Outcome.Loading -> RestoreResult.Failed(FailureReason.UNKNOWN)
+        }
+    }
 
     private fun summarize(id: NodeId): DeleteSummary {
         val folders = index.allFolders()

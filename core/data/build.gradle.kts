@@ -11,10 +11,12 @@ android {
 
 dependencies {
     implementation(project(":core:model"))
-    implementation(project(":core:storage"))
+    api(project(":core:backup"))
+    api(project(":core:storage"))
     api(project(":core:ink"))
     implementation(project(":core:common"))
     implementation(project(":core:pdf"))
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.core.ktx)
+    androidTestImplementation(libs.truth)
 }

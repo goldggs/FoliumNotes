@@ -27,6 +27,7 @@ include(
     ":core:storage",
     ":core:ink",
     ":core:pdf",
+    ":core:backup",
     ":core:navigation",
     ":core:designsystem",
     ":core:common",

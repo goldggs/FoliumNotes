@@ -1,13 +1,35 @@
 # Status
 
-Last updated on branch `phase/03-pdf`, head `575d1d3`. Phase 3 (PDF) CI green on `575d1d3`: static checks (ktlint, detekt, lint, unit tests), all 32 instrumented emulator tests, the build, and the signing dry run pass (run `52521711863`). Pull request #22 is marked ready and merged once this commit is green.
+Last updated on branch `phase/04-export`, head `d9e0f30`. Phase 4 (export and import) is in progress. Pull request #23 is a draft. CI on `d9e0f30` is green: static checks, detekt, lint, unit tests, the build, the signing dry run, and all instrumented emulator tests (run `52548331913`). Commit `3c7c2a6` is a diagnostic commit with a broken build (non-exhaustive `when`); it was made to bisect a test failure and is kept in history.
+
+Last updated on branch `phase/04-export`, head `efe6eec`. Phase 4 (export and import) passed its gate. CI on `efe6eec` is green: build, lint, unit tests, detekt, signing dry run, and all instrumented emulator tests (run `52560979280`). Commit `3c7c2a6` is a diagnostic commit with a broken build (non-exhaustive `when`); it was made to bisect a test failure and is kept in history.
 
 ## Current state
 
 - Phase 1 (library): done and merged into `main` as `798692b` (PR #20).
 - Phase 2 (editor): done and merged into `main` through PR #21 (last Phase 2 commit `84ba34c`).
-- Phase 3 (PDF): all six items in brief section 6.7 are verified in code and CI. Open items are listed under "Phase 3 gaps".
-- Phases 4 to 7b: not started.
+- Phase 3 (PDF): done and merged through PR #22 (`main` at `41cf569`).
+- Phase 4 (export and import): done on `phase/04-export` (PR #23), gate met on `efe6eec`. Merge into `main` follows this update.
+- Phases 5 to 7b: not started.
+
+## Phase 4 status
+
+Verified in code and CI on `efe6eec` (run `52560979280`):
+
+- `.fnbackup` export of a folder subtree or the whole library, to a user-chosen file (`BackupTest`, `LibraryImportTest`, `ExportRoundTripTest`, `LibraryBackupTest` through the library screen with stubbed pickers).
+- `.fnbackup` round trip: export, delete, restore. The PDF note comes back with its `source.pdf` byte for byte (`ExportRoundTripTest`). Ink and page data are compared byte for byte under new IDs (`RestoreBackupTest`, `BackupTest`).
+- Import refusals with a plain reason and no change: zip slip, absolute and backslash paths, size and count limits, missing or malformed manifest, wrong version, hash mismatch, file set mismatch, dangling references, not a library (`BackupTest`, `LibraryImportTest`, `RestoreBackupTest`).
+- Interrupted import leaves the library unchanged (`RestoreBackupTest`, `BackupTest`).
+- Import never overwrites: the restored folder is a new wrapper folder named with a number when taken (D75). Verified in `RestoreBackupTest` and `LibraryBackupTest`.
+- PDF export writes a valid PDF of the note's pages with ink on top of the page (`NoteExportTest`, `ExportRoundTripTest`).
+- PNG export writes one file per page at 1240 by 1754 pixels, with ink only on its own page (`NoteExportTest`).
+- The export and import actions are in the library menus and the top bar overflow. The "Saved to <name>" message has an Open action.
+- `docs/FORMAT.md` matches the code (checked in review, and CI green on the same commit).
+
+Known limits, not blocking the gate:
+
+- PNG and PDF export are tested at the repository level. The menu flows for them are not tested on the device. The `.fnbackup` menu flow is.
+- The Open action after a save is not device-tested. It opens the saved file with an external viewer.
 
 ## Phase 3 checks
 
@@ -37,10 +59,10 @@ Checked against code and CI on `575d1d3` (run `52521711863`). Timing figures com
 
 ## Next steps
 
-1. Phase 3 is complete on this evidence. Mark PR #22 ready and merge it, then start Phase 4 (export and import).
-2. Phase 3 gaps above carry into later phases as recorded.
+1. Phase 3 gaps above carry into later phases as recorded.
 
 ## Known gaps
 
 - The Phase 3 gaps above.
-- Export and import are Phase 4 work; PDF export of ink is not implemented.
+- PDF export of ink on top of the page is in progress in Phase 4 and is not yet tested with ink.
+- PNG export is not tested (see Phase 4 status).

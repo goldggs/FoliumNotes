@@ -11,6 +11,7 @@ android {
 
 dependencies {
     implementation(project(":core:model"))
+    implementation(project(":core:backup"))
     implementation(project(":core:common"))
     implementation(project(":core:ink"))
     implementation(libs.kotlinx.serialization.json)

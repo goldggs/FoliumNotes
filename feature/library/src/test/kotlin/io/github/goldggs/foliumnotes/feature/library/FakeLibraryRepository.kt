@@ -14,6 +14,7 @@ import io.github.goldggs.foliumnotes.core.model.Note
 import io.github.goldggs.foliumnotes.core.model.NoteKind
 import io.github.goldggs.foliumnotes.core.model.SearchResults
 import io.github.goldggs.foliumnotes.core.model.SearchScope
+import io.github.goldggs.foliumnotes.core.storage.RestoreResult
 
 /** In-memory repository for ViewModel tests. Mirrors the rules of the real store that the UI depends on. */
 internal class FakeLibraryRepository : LibraryRepository {
@@ -178,6 +179,27 @@ internal class FakeLibraryRepository : LibraryRepository {
         if (notes.remove(id) == null) return Outcome.Failure(FailureReason.NOT_FOUND)
         return Outcome.Success(Unit)
     }
+
+    override suspend fun exportBackup(
+        folderId: NodeId?,
+        destination: android.net.Uri,
+        appVersion: String,
+    ): Outcome<Unit> = Outcome.Success(Unit)
+
+    override suspend fun exportPdf(
+        noteId: NodeId,
+        destination: android.net.Uri,
+    ): Outcome<Unit> = Outcome.Success(Unit)
+
+    override suspend fun exportPng(
+        noteId: NodeId,
+        folder: android.net.Uri,
+    ): Outcome<Int> = Outcome.Success(0)
+
+    override suspend fun restoreBackup(
+        source: android.net.Uri,
+        parentId: NodeId?,
+    ): RestoreResult = RestoreResult.Failed(FailureReason.UNKNOWN)
 
     override suspend fun note(id: NodeId): Outcome<Note> {
         val found = notes[id] ?: return Outcome.Failure(FailureReason.NOT_FOUND)

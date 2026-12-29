@@ -55,4 +55,23 @@
     <string name="error_no_space">There is not enough free storage. Nothing was changed.</string>
     <string name="error_denied">The app cannot access its storage. Nothing was changed.</string>
     <string name="error_generic">Something went wrong. Nothing was changed.</string>
+    <string name="action_export_backup">Export backup</string>
+    <string name="action_import_backup">Import backup</string>
+    <string name="action_more_options">More options</string>
+    <string name="action_open">Open</string>
+    <string name="backup_saved">Saved to %1$s</string>
+    <string name="backup_restored">Restored into a new folder.</string>
+    <string name="backup_refused_not_backup">This file is not a FoliumNotes backup. Nothing was changed.</string>
+    <string name="backup_refused_zip_slip">This backup has an unsafe file path, so it was refused. Nothing was changed.</string>
+    <string name="backup_refused_too_large">This backup is too large to restore. Nothing was changed.</string>
+    <string name="backup_refused_too_many">This backup has too many files to restore. Nothing was changed.</string>
+    <string name="backup_refused_manifest_missing">This backup has no manifest, so it was refused. Nothing was changed.</string>
+    <string name="backup_refused_manifest_invalid">The backup manifest cannot be read. Nothing was changed.</string>
+    <string name="backup_refused_version">This backup was made by a newer version of FoliumNotes. Nothing was changed.</string>
+    <string name="backup_refused_file_set">The files in this backup do not match its manifest. Nothing was changed.</string>
+    <string name="backup_refused_hash">A file in this backup is damaged, so it was refused. Nothing was changed.</string>
+    <string name="backup_refused_layout">This backup does not have the FoliumNotes library layout. Nothing was changed.</string>
+    <string name="action_export_pdf">Export PDF</string>
+    <string name="action_export_png">Export PNG</string>
+    <string name="png_saved">Saved %1$d PNG files, one per page.</string>
 </resources>

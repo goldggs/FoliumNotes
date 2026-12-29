@@ -1,24 +1,37 @@
 # File formats
 
 Status: the ink format version 1 reader and writer are implemented in `core:ink` (`InkCodec`) and tested
-against the byte table below. The library layout, the page files, and the backup format are not implemented yet.
+against the byte table below. The library layout and page files are in `core:storage` (`LibraryCodec`, `PageCodec`).
+The backup format is in `core:backup`. Each section below names the code that reads or writes it.
 
 ## Library layout (app-private storage, spec 7.1)
 
 ```
 library/
-  format.json                  { "format": "foliumnotes-library", "version": 1 }
-  folders/<id>/folder.json
-  notes/<id>/note.json         title, created, modified, template defaults
-  notes/<id>/pages/<n>.json    page metadata, template, paper color, pdf reference
-  notes/<id>/ink/<n>.bin       strokes for page n (versioned binary)
-  notes/<id>/pdf/source.pdf    copy of imported PDF, if any
+  format.json                  {"format":"foliumnotes-library","version":1}
+  folders/<id>/folder.json     folder record
+  notes/<id>/note.json         note record
+  notes/<id>/pages/<n>.json    page record (template)
+  notes/<id>/ink/<n>.bin       strokes for page n (see the ink format)
+  notes/<id>/pdf/source.pdf    copy of the imported PDF (PDF notes only)
 ```
 
-- IDs are random UUIDs. Never derived from names.
+`format.json` is written by `encodeFormat` (`LibraryCodec`). Folder and note records are written by `encodeFolder` and
+`encodeNote`. Both have these fields, in this order:
+
+- `folder.json`: `version` (1), `id`, `parentId` (folder ID or null for the library root), `name`, `created`, `modified`
+  (milliseconds since the epoch).
+- `note.json`: `version` (1), `id`, `folderId` (folder ID or null for the library root), `title`, `kind` (`HANDWRITTEN`
+  or `PDF`), `created`, `modified`.
+
+`pages/<n>.json` is written by `encodePageMeta` (`PageCodec`): `{"format":"foliumnotes-page","version":1,"template":"lined"}`.
+It holds the template only. The paper colour is not stored, and a PDF page has no reference in its page file: the PDF
+is the note's `pdf/source.pdf`.
+
+- IDs are random UUIDs (`LibraryStore`). Never derived from names.
 - Every JSON file has a `version` field.
 - Readers reject unknown major versions with a clear message and never delete the file.
-- Writes are atomic: temp file in the same directory, flush, rename.
+- Writes are atomic: a temp file in the same directory, then an atomic move (`AtomicFile`).
 
 ## Ink format `.bin` (spec 7.2), version 1
 
@@ -82,18 +95,64 @@ Page operations are one rename per file, into a slot that is free at that moment
 A crash between two renames can leave the pages after the cut hidden until the next successful edit. Nothing is
 deleted by these operations except the page that was asked to be deleted.
 
-## Backup `.fnbackup` (spec 7.3)
+## Backup format `.fnbackup` (spec 7.3), version 1
 
-A zip containing the library subtree plus `backup.json`:
+A zip archive (`BackupWriter`, `BackupReader`). The payload entries use the library layout above, with paths relative to
+the archive root. The archive also holds `backup.json`, which is the manifest:
 
 ```
-backup.json   { "format": "foliumnotes-backup", "version": 1, "appVersion": "...",
-                "createdAt": "...", "manifest": { "<entry path>": "<sha256 hex>" } }
+{"format":"foliumnotes-backup","version":1,"appVersion":"...","createdAt":"...",
+ "entries":[{"path":"notes/<id>/note.json","size":123,"sha256":"<64 lowercase hex>"}, ...]}
 ```
 
-Import rules: validate the manifest before writing; reject absolute paths and `..` segments;
-reject entries whose uncompressed size exceeds the documented limit; cap total uncompressed size;
-write to a staging folder first and move into place only after full validation.
+- `format` is the constant `foliumnotes-backup`. `version` is 1. `appVersion` is the app version that wrote the file.
+  `createdAt` is an ISO-8601 time.
+- `entries` lists every payload entry and no other. Its paths must match the archive's files exactly. `size` is the
+  uncompressed byte count and `sha256` is the SHA-256 of the uncompressed bytes.
+- The manifest itself is not listed in `entries`.
 
-Limits (to be set with the implementation and recorded here): maximum single entry size and maximum
-total uncompressed size. Values are not yet fixed.
+Import checks run in this order (`BackupReader`). The first failing check decides the result, and nothing is written:
+
+1. Entry path safety for each entry, while reading. The path must not be empty, must not start with `/`, must not
+   contain a backslash or a colon, and must not have an empty, `.` or `..` segment. A failure is `ZIP_SLIP`.
+2. The same entry name appearing twice is `NOT_A_BACKUP`.
+3. Entry count, up to 20,000. More is `TOO_MANY_ENTRIES`.
+4. Entry size, up to 64 MiB uncompressed. Reading stops as soon as the limit is passed, so a zip bomb does not fill
+   memory. A failure is `TOO_LARGE`.
+5. Total size, up to 512 MiB uncompressed. A failure is `TOO_LARGE`.
+6. An archive with no entries, or bytes that are not a zip, is `NOT_A_BACKUP`.
+7. `backup.json` present (`MANIFEST_MISSING` if not).
+8. `backup.json` decodes as the manifest (`MANIFEST_INVALID` if not). A path listed twice is also `MANIFEST_INVALID`.
+9. `format` is `foliumnotes-backup` (`NOT_A_BACKUP` if not).
+10. `version` is 1. A higher version is `UNSUPPORTED_VERSION`.
+11. The listed paths equal the archive's payload files (`FILE_SET_MISMATCH`).
+12. Each file's size and SHA-256 match its entry (`HASH_MISMATCH`).
+
+After the reader accepts the archive, `LibraryImport.planImport` checks the layout (`NOT_A_LIBRARY`). The layout is
+refused when any of these holds:
+
+- a file lies outside the layout, or a directory name is not an ID of letters, digits and dashes (1 to 64 characters);
+- a `folder.json` or `note.json` cannot be parsed, has no `version`, or has a `version` above 1;
+- a note's `folderId`, or a folder's `parentId`, names a folder that is not in the archive;
+- folder parents form a cycle, including a folder that is its own parent;
+- a page or ink file belongs to a note that is not in the archive, or has a name other than `pages/<n>.json`,
+  `ink/<n>.bin` or `pdf/source.pdf`.
+
+Refusals name one problem each. The user sees one plain sentence for each `BackupProblem`.
+
+Subtree export (`LibraryExport.collect` with a folder ID) writes the root folder with `parentId` set to null, because
+its parent is not in the archive. A whole-library export keeps every `parentId` and `folderId`.
+
+Import re-keys the archive (`LibraryImport.planImport`). Every folder and note gets a new ID, and every `parentId` and
+`folderId` is remapped to the new ID. A null reference moves to a new wrapper folder, which holds the top-level items
+of the archive and sits inside the chosen target folder. The wrapper's name is the file name without `.fnbackup`, made
+unique with `ConflictNames`. No old ID appears in the imported files.
+
+Limits: 64 MiB per entry, 512 MiB total, 20,000 entries (`BackupLimits.DEFAULT`).
+
+Publishing (`BackupStaging`, and `LibraryStore.restoreBackup` in `core:storage`) writes into a staging folder and renames
+it into place in one step. An existing target is never overwritten.
+
+Tests: `BackupTest` (archive format and reader checks), `LibraryImportTest` (subtree export, re-keying, and each layout
+refusal), `RestoreBackupTest` (instrumented: byte-exact restore under new IDs, name numbering, refusal changes nothing,
+interrupted restore changes nothing).
