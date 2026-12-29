@@ -13,10 +13,10 @@ Budgets come from spec section 10. Each row names the gate that enforces it and 
 
 | Metric | Target | Gate | Where it runs | Status |
 | --- | --- | --- | --- | --- |
-| Cold start to interactive library | 1.5 s or less | Macrobenchmark startup timing | Not yet added (see Open items) | Open |
+| Cold start to interactive library | 1.5 s or less | Macrobenchmark `StartupBenchmark` (`:benchmark`), median of `timeToInitialDisplayMs`, via `scripts/check_startup.py` | Macrobenchmark CI job (emulator, trend only) | Enforced on the emulator. Last green run: median 674 ms (run 52629618253). Reference device pending. |
 | Stroke latency, input to idle | 16 ms or less | `StrokeLatencyTest`. Logged on every run. Gated only with `strokeGate=true`. | Instrumented job (logs); reference device (gate) | Logged; gate waits for the reference device |
-| Canvas frame rate during pan and zoom | 60 fps | Macrobenchmark frame timing | Not yet added | Open |
-| PDF pan and zoom, 200-page PDF | 60 fps, no jank | Macrobenchmark on `pages200.pdf` | Not yet added | Open |
+| Canvas frame rate during pan and zoom | 60 fps | Macrobenchmark frame timing | Not yet added (see Open items) | Open |
+| PDF pan and zoom, 200-page PDF | 60 fps, no jank | Macrobenchmark on `pages200.pdf` | Not yet added (see Open items) | Open |
 | Memory, large open note | 200 MB or less, no growth over 30 minutes | `MemorySoakTest` (Java heap, sampled every 10 cycles) | Nightly `soak.yml` only | Wired; first nightly run pending |
 | Library scale | 5,000 notes listed and searched | `LibraryIndexTest.fiveThousandNotesListAndSearchThroughTheIndex` (load under 15 s, search under 2 s) | Instrumented job | Passing in CI |
 | Release APK size | 25 MB or less | `scripts/check_apk.sh` | CI build job and release workflow | Enforced |
@@ -31,7 +31,7 @@ Budgets come from spec section 10. Each row names the gate that enforces it and 
 | Instrumented tests | CI instrumented job | Emulator API 34. |
 | Permissions, exported components, `allowBackup`, debuggable | `scripts/check_apk.sh` | Exported components must be the launcher activity only. |
 | Network hosts | `PolicyScanTest.everyHostInTheSourceIsAllowed` and `networkSecurityConfigListsTheAllowedHostsAndDeniesCleartext` | Source-level check, not a live traffic capture. |
-| Dependency vulnerabilities (CVSS 7.0 or higher fails) | CI dependency-scan job, `dependencyCheckAggregate` | Set the optional `NVD_API_KEY` secret for a faster first run. |
+| Dependency vulnerabilities (CVSS 7.0 or higher fails) | CI dependency-scan job, `:app:dependencyCheckAnalyze` (release runtime classpath) | Reviewed suppressions in `config/dependency-check/suppressions.xml` (D139, D140), each expires 2027-06-30. Set the optional `NVD_API_KEY` secret: without it, requests are spaced out (D137) and the first run takes about 25 minutes. |
 | SBOM | CI dependency-scan job (artifact) and release workflow (release asset) | CycloneDX JSON, `FoliumNotes.sbom.json`. |
 | Signing certificate matches the release certificate | Release workflow, and the startup check in the app | Debug builds skip the check. Offline use is never blocked. |
 
@@ -43,6 +43,7 @@ Budgets come from spec section 10. Each row names the gate that enforces it and 
 
 ## Open items
 
-- Macrobenchmark module for startup, canvas frame timing, and PDF frame timing.
-- Reference device recorded here, and `strokeGate=true` enabled for that device.
+- Canvas frame timing and PDF frame timing (60 fps pan and zoom, 200-page PDF). The `:benchmark` module has startup only.
+- Reference device recorded here, and `strokeGate=true` enabled for that device. Owner step: the device must be physically available.
 - First nightly soak run recorded, with its numbers, in `docs/STATUS.md`.
+- Emulator startup numbers are a trend gate only. They are not the spec's reference-device figure.
