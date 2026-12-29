@@ -152,15 +152,18 @@ public class FileLibraryRepository private constructor(
 
     /** The file name without ".pdf", or a plain default when the name cannot be used as a note title. */
     @Suppress("SwallowedException") // A provider that refuses the name query leaves the default title (spec 11).
-    private fun titleOf(source: Uri): String {
-        val name =
-            try {
-                resolver.query(source, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-                    if (cursor.moveToFirst()) cursor.getString(0) else null
-                }
-            } catch (error: SecurityException) {
-                null
+    /** The display name the provider gives [source], or null when it gives none (a `file://` URI, for example). */
+    private fun displayNameOf(source: Uri): String? =
+        try {
+            resolver.query(source, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
             }
+        } catch (error: SecurityException) {
+            null
+        }
+
+    private fun titleOf(source: Uri): String {
+        val name = displayNameOf(source)
         val base =
             name
                 .orEmpty()
@@ -304,7 +307,7 @@ public class FileLibraryRepository private constructor(
         return input.use { stream ->
             when (val result = BackupReader.read(stream)) {
                 is BackupResult.Invalid -> RestoreResult.Refused(result.problem)
-                is BackupResult.Valid -> store.restoreBackup(result.files, backupName(titleOf(source)), parentId)
+                is BackupResult.Valid -> store.restoreBackup(result.files, backupName(source), parentId)
             }
         }
     }
@@ -371,8 +374,15 @@ public class FileLibraryRepository private constructor(
             Outcome.Failure(if (isNoSpace(error)) FailureReason.NO_SPACE else FailureReason.UNKNOWN)
         }
 
-    private fun backupName(displayName: String): String =
-        displayName.removeSuffix(".fnbackup").trim().ifEmpty { "Restored backup" }
+    /**
+     * The name of the folder a backup is restored into: its file name without `.fnbackup`. A file with no usable name
+     * is called "Restored backup".
+     */
+    private fun backupName(source: Uri): String {
+        val fileName = displayNameOf(source) ?: source.lastPathSegment.orEmpty().substringAfterLast('/')
+        val name = fileName.removeSuffix(".fnbackup").trim()
+        return if (name.isEmpty() || NameRules.problemWith(name) != null) "Restored backup" else name
+    }
 
     override suspend fun note(id: NodeId): Outcome<Note> = onIo { store.note(id) }
 
