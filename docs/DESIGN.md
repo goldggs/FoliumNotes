@@ -1,6 +1,6 @@
 # Design
 
-Status: provisional. The reference screenshots in `design/reference/` are TouchNotes marketing images,
+Status: provisional (Phase 9 review below). The reference screenshots in `design/reference/` are TouchNotes marketing images,
 not app UI. They show feature highlights, not screen layouts, so the layout rules below are derived
 from the spec and the three visible UI cues (top toolbar, side pen toolbar, canvas). Mark any screen
 that changes once real TouchNotes UI is supplied.
@@ -60,3 +60,22 @@ Short, literal, states what happens. Buttons name the action ("Export PDF", "Del
 
 Motion only in response to a user action, and only to show what changed. Reduce-motion is honored.
 No animation runs off-screen.
+
+## Phase 9 review (checked against the code)
+
+Reference check: the six images in `design/reference/` were re-checked and are TouchNotes marketing images
+(headline graphics, feature collages, and one purple and blue palette). None shows an app screen, so no screen can be
+matched to them. The UI stays provisional, and the layout rules above remain the basis. Deliberate differences from
+the reference: the palette is paper, ink, and folium green, not purple, and the typeface is Literata, not handwriting.
+
+Verified in code:
+- Palette: the five colors in `core/designsystem` match the table above in light and dark.
+- Typography: Literata is the only bundled typeface (`res/font/literata_regular.ttf`). No Inter, Roboto, or
+  system-default font family is referenced in Kotlin.
+- Empty state: library and editor. Error state: library (`LibraryState.Error`). Loading state: library and editor.
+
+Not verified yet (open for Phase 9):
+- Long-content states on every screen (long titles, many notes, long folder names).
+- Screenshot tests for the main screens at phone and tablet sizes in both themes. The only captured images today are
+  editor ink canvas snapshots from `EditorReviewTest`, uploaded by CI as review artifacts.
+- Forbidden-default layout review of each screen (cards inside cards, centered hero, and similar).
