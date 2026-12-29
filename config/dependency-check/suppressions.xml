@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  OWASP Dependency-Check suppressions for the release runtime classpath (spec 11, D139 and D140).
+  Each entry has a reason and an expiry date. After the date the finding fails the gate again, so it gets reviewed.
+-->
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+    <suppress until="2027-06-30Z">
+        <notes>
+            androidx.sqlite (sqlite-framework, sqlite-android) ships no native SQLite. It calls the SQLite library that
+            is part of the Android OS, so the SQLite CVEs belong to the operating system and not to this app's code.
+            The CPE match is a false positive for this artifact. See D139.
+        </notes>
+        <packageUrl regex="true">^pkg:maven/androidx\.sqlite/.*@.*$</packageUrl>
+        <cpe regex="true">^cpe:2\.3:a:sqlite:sqlite:.*$</cpe>
+    </suppress>
+    <suppress until="2027-06-30Z">
+        <notes>
+            CVE-2026-53914 is a deserialization flaw in the Kotlin compiler's build cache metadata. The kotlin-stdlib
+            jar in the APK does not contain that code. Kotlin 2.4.20 fixes it, but KSP has no 2.4.x release yet, so the
+            Kotlin upgrade is blocked. Remove this entry when Kotlin and KSP are upgraded together. See D140.
+        </notes>
+        <packageUrl regex="true">^pkg:maven/org\.jetbrains\.kotlin/kotlin-stdlib@.*$</packageUrl>
+        <cve>CVE-2026-53914</cve>
+    </suppress>
+</suppressions>

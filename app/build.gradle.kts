@@ -16,6 +16,8 @@ dependencyCheck {
     failBuildOnCVSS = 7.0f
     formats = listOf("HTML", "JSON")
     scanConfigurations = listOf("releaseRuntimeClasspath")
+    // Reviewed false positives and the blocked Kotlin upgrade, each with a reason and an expiry date (D139, D140).
+    suppressionFiles.set(listOf(rootProject.file("config/dependency-check/suppressions.xml").absolutePath))
     val nvdKey = System.getenv("NVD_API_KEY")?.takeIf { it.isNotBlank() }
     nvdKey?.let { nvd.apiKey = it }
     // Without a key, NVD answers HTTP 429 when requests come too fast, so they are spaced out (D137).
