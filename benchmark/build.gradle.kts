@@ -1,5 +1,6 @@
 plugins {
-    alias(libs.plugins.android.test)
+    // AGP is already on the build-logic classpath, so the plugin is applied by id without a version.
+    id("com.android.test")
     id("foliumnotes.kotlin")
 }
 
