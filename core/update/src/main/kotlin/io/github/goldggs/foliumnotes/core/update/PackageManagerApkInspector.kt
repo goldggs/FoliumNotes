@@ -13,16 +13,16 @@ import javax.inject.Inject
 public class PackageManagerApkInspector
     @Inject
     constructor(
-        @ApplicationContext private val context: Context,
+        @ApplicationContext context: Context,
     ) : ApkInspector {
-        private val packages: PackageManager
-            get() = context.packageManager
+        private val packages: PackageManager = context.packageManager
+        private val ownPackage: String = context.packageName
 
         // A missing package is an expected result here (null), not an error to report.
         @Suppress("SwallowedException")
         override fun installed(): PackageFacts? =
             try {
-                facts(packages.getPackageInfo(context.packageName, PackageManager.GET_SIGNING_CERTIFICATES))
+                facts(packages.getPackageInfo(ownPackage, PackageManager.GET_SIGNING_CERTIFICATES))
             } catch (error: PackageManager.NameNotFoundException) {
                 null
             }
