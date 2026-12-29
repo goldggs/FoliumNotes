@@ -19,6 +19,8 @@ public data class LibraryUiState(
     public val viewMode: ViewMode = ViewMode.LIST,
     public val dialog: LibraryDialog? = null,
     public val message: LibraryMessage? = null,
+    public val backupExport: BackupExport? = null,
+    public val noteExport: NoteExportRequest? = null,
     /** A note the user asked to open. The host navigates to it and clears this with [LibraryViewModel.noteOpened]. */
     public val openedNote: NodeId? = null,
 )
@@ -60,8 +62,40 @@ public sealed interface LibraryDialog {
     ) : LibraryDialog
 }
 
+/** A folder whose backup is waiting for a save location. */
+public data class BackupExport(
+    public val folderId: NodeId,
+    public val suggestedName: String,
+)
+
+/** A note waiting for a save location: a PDF file, or a folder for its PNG pages. */
+public data class NoteExportRequest(
+    public val noteId: NodeId,
+    public val suggestedName: String,
+    public val asPdf: Boolean,
+)
+
 /** One-off messages shown as snackbars. */
 public sealed interface LibraryMessage {
+    /** A backup was saved to [uri] as [name]. */
+    public data class Saved(
+        public val name: String,
+        public val uri: android.net.Uri,
+    ) : LibraryMessage
+
+    /** [count] PNG files were written, one per page. */
+    public data class PngSaved(
+        public val count: Int,
+    ) : LibraryMessage
+
+    /** A backup was restored into a new folder. */
+    public data object Restored : LibraryMessage
+
+    /** A backup was refused. Nothing was changed. */
+    public data class Refused(
+        public val problem: io.github.goldggs.foliumnotes.core.backup.BackupProblem,
+    ) : LibraryMessage
+
     /** An action or read failed. [reason] maps to a plain sentence. */
     public data class Failed(
         public val reason: FailureReason,

@@ -96,10 +96,21 @@ public interface LibraryRepository {
         appVersion: String,
     ): Outcome<Unit>
 
+    /** Writes note [noteId] to [destination] as a PDF: its pages with the ink on top. */
+    public suspend fun exportPdf(
+        noteId: NodeId,
+        destination: Uri,
+    ): Outcome<Unit>
+
+    /** Writes one PNG per page of note [noteId] into the folder [folder] (a tree URI). Returns the file count. */
+    public suspend fun exportPng(
+        noteId: NodeId,
+        folder: Uri,
+    ): Outcome<Int>
+
     /** Checks the `.fnbackup` at [source] and restores it as a new folder inside [parentId]. */
     public suspend fun restoreBackup(
         source: Uri,
-        displayName: String,
         parentId: NodeId?,
     ): RestoreResult
 }

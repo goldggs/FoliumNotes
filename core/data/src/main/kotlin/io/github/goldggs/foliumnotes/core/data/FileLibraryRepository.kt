@@ -3,6 +3,7 @@ import android.content.ContentResolver
 import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
+import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.goldggs.foliumnotes.core.backup.BackupReader
@@ -261,9 +262,8 @@ public class FileLibraryRepository private constructor(
 
     override suspend fun restoreBackup(
         source: Uri,
-        displayName: String,
         parentId: NodeId?,
-    ): RestoreResult = withContext(Dispatchers.IO) { restoreBackupNow(source, displayName, parentId) }
+    ): RestoreResult = withContext(Dispatchers.IO) { restoreBackupNow(source, parentId) }
 
     private fun exportBackupNow(
         folderId: NodeId?,
@@ -297,17 +297,76 @@ public class FileLibraryRepository private constructor(
 
     private fun restoreBackupNow(
         source: Uri,
-        displayName: String,
         parentId: NodeId?,
     ): RestoreResult {
         val input = resolver.openInputStream(source) ?: return RestoreResult.Failed(FailureReason.DENIED)
         return input.use { stream ->
             when (val result = BackupReader.read(stream)) {
                 is BackupResult.Invalid -> RestoreResult.Refused(result.problem)
-                is BackupResult.Valid -> store.restoreBackup(result.files, backupName(displayName), parentId)
+                is BackupResult.Valid -> store.restoreBackup(result.files, backupName(titleOf(source)), parentId)
             }
         }
     }
+
+    override suspend fun exportPdf(
+        noteId: NodeId,
+        destination: Uri,
+    ): Outcome<Unit> =
+        exporting {
+            val builder = PdfBuilder()
+            forEachExportPage(noteId) { builder.add(it) }
+            val out = resolver.openOutputStream(destination, "wt") ?: throw ExportFailure(FailureReason.DENIED)
+            out.use { builder.writeTo(it) }
+        }
+
+    override suspend fun exportPng(
+        noteId: NodeId,
+        folder: Uri,
+    ): Outcome<Int> =
+        exporting {
+            val title = fileSafeTitle(store.note(noteId).orThrow().title)
+            val treeId = DocumentsContract.getTreeDocumentId(folder)
+            val parent = DocumentsContract.buildDocumentUriUsingTree(folder, treeId)
+            var written = 0
+            forEachExportPage(noteId) { page ->
+                val bitmap = NoteWriter.renderPng(page)
+                try {
+                    val name = "$title-${written + 1}.png"
+                    val target = DocumentsContract.createDocument(resolver, parent, "image/png", name)
+                        ?: throw ExportFailure(FailureReason.UNKNOWN)
+                    val out = resolver.openOutputStream(target) ?: throw ExportFailure(FailureReason.DENIED)
+                    out.use { bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, it) }
+                    written++
+                } finally {
+                    bitmap.recycle()
+                }
+            }
+            written
+        }
+
+    /** Visits every page of [noteId] in order. Throws [ExportFailure] on the first page that cannot be read. */
+    private suspend fun forEachExportPage(
+        noteId: NodeId,
+        action: (ExportedPage) -> Unit,
+    ) {
+        val count = pageCount(noteId).orThrow()
+        val isPdf = store.note(noteId).orThrow().kind == NoteKind.PDF
+        for (number in 1..count) {
+            val ink = loadPage(noteId, number).orThrow()
+            val background = if (isPdf) renderPdfPage(noteId, number).orThrow() else null
+            action(ExportedPage(background, ink))
+        }
+    }
+
+    /** Runs an export. A page or file failure becomes the matching [Outcome.Failure]; nothing else is caught. */
+    private suspend fun <T> exporting(block: suspend () -> T): Outcome<T> =
+        try {
+            withContext(Dispatchers.IO) { Outcome.Success(block()) }
+        } catch (failure: ExportFailure) {
+            Outcome.Failure(failure.reason)
+        } catch (error: IOException) {
+            Outcome.Failure(if (isNoSpace(error)) FailureReason.NO_SPACE else FailureReason.UNKNOWN)
+        }
 
     private fun backupName(displayName: String): String =
         displayName.removeSuffix(".fnbackup").trim().ifEmpty { "Restored backup" }
@@ -340,3 +399,25 @@ private class Parts(
     val store: LibraryStore,
     val pages: PageStore,
 )
+
+/** A failure inside an export, carried up to [FileLibraryRepository.exporting] and turned into an outcome. */
+private class ExportFailure(
+    val reason: FailureReason,
+) : RuntimeException(reason.name)
+
+private fun <T> Outcome<T>.orThrow(): T =
+    when (this) {
+        is Outcome.Success -> value
+        is Outcome.Failure -> throw ExportFailure(reason)
+        Outcome.Loading -> throw ExportFailure(FailureReason.UNKNOWN)
+    }
+
+/** A note title that is safe as a file name. */
+private fun fileSafeTitle(title: String): String =
+    title.replace(Regex("[\\\\/:*?\"<>|]"), "_").trim().take(MAX_TITLE_CHARS).ifEmpty { "note" }
+
+private fun isNoSpace(error: IOException): Boolean =
+    error.message?.contains("No space left", ignoreCase = true) == true
+
+private const val PNG_QUALITY = 100
+private const val MAX_TITLE_CHARS = 60

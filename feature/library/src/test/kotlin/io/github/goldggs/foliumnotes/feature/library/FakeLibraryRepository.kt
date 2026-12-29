@@ -186,9 +186,18 @@ internal class FakeLibraryRepository : LibraryRepository {
         appVersion: String,
     ): Outcome<Unit> = Outcome.Success(Unit)
 
+    override suspend fun exportPdf(
+        noteId: NodeId,
+        destination: android.net.Uri,
+    ): Outcome<Unit> = Outcome.Success(Unit)
+
+    override suspend fun exportPng(
+        noteId: NodeId,
+        folder: android.net.Uri,
+    ): Outcome<Int> = Outcome.Success(0)
+
     override suspend fun restoreBackup(
         source: android.net.Uri,
-        displayName: String,
         parentId: NodeId?,
     ): RestoreResult = RestoreResult.Failed(FailureReason.UNKNOWN)
 

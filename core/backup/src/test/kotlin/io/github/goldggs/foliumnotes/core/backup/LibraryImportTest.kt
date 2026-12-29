@@ -154,6 +154,30 @@ class LibraryImportTest {
     }
 
     @Test
+    fun aFullArchiveRoundTripRestoresEveryAssetByte() {
+        val source = library()
+        val collected = LibraryExport.collect(source, null)
+        val archive = java.io.ByteArrayOutputStream()
+        BackupWriter.write(collected, appVersion = "t", createdAt = "2026-12-27T00:00:00Z", out = archive)
+        val read = BackupReader.read(java.io.ByteArrayInputStream(archive.toByteArray()))
+        assertThat(read).isInstanceOf(BackupResult.Valid::class.java)
+        val valid = read as BackupResult.Valid
+        val ready = LibraryImport.planImport(valid.files, "Back", null, 5, counterIds()) as ImportPlan.Ready
+        val target = temp.newFolder("restored")
+        for ((path, bytes) in ready.files) File(target, path).apply { parentFile!!.mkdirs() }.writeBytes(bytes)
+        val restoredPdf = target.walkTopDown().single { it.name == "source.pdf" }
+        val restoredInk = target.walkTopDown().single { it.name == "1.bin" && it.parentFile.name == "ink" }
+        assertThat(restoredPdf.readBytes()).isEqualTo(pdfBytes)
+        assertThat(restoredInk.readBytes()).isEqualTo(inkBytes)
+        // Every page and note asset that was exported is present under a new note directory.
+        val exportedAssets = collected.keys.filter { it.startsWith("notes/") && !it.endsWith("note.json") }
+        assertThat(exportedAssets).hasSize(4)
+        assertThat(target.walkTopDown().count { it.isFile && it.path.contains("/notes/") }).isEqualTo(
+            exportedAssets.size + 3,
+        )
+    }
+
+    @Test
     fun anImportedArchiveCanBeWrittenIntoAnEmptyLibrary() {
         val files = LibraryExport.collect(library(), null)
         val ready = LibraryImport.planImport(files, "Restored", null, 9, counterIds()) as ImportPlan.Ready

@@ -19,6 +19,7 @@ import io.github.goldggs.foliumnotes.core.model.Note
 import io.github.goldggs.foliumnotes.core.model.SearchScope
 import io.github.goldggs.foliumnotes.core.model.SortOrder
 import io.github.goldggs.foliumnotes.core.model.ViewMode
+import io.github.goldggs.foliumnotes.core.storage.RestoreResult
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -233,6 +234,88 @@ public class LibraryViewModel
                     is Outcome.Failure -> mutable.update { it.copy(message = LibraryMessage.Failed(outcome.reason)) }
                     Outcome.Loading -> Unit
                 }
+            }
+        }
+
+        /** Asks the screen where to save the backup of [folder]. The save picker opens while this is set. */
+        public fun requestBackupExport(folder: Folder) {
+            mutable.update { it.copy(backupExport = BackupExport(folder.id, "${folder.name}.fnbackup")) }
+        }
+
+        /** Saves the pending backup to [destination]. A null destination (the picker was cancelled) only clears it. */
+        public fun saveBackup(
+            destination: Uri?,
+            appVersion: String,
+        ) {
+            val request = mutable.value.backupExport ?: return
+            mutable.update { it.copy(backupExport = null) }
+            if (destination == null) return
+            viewModelScope.launch {
+                val message =
+                    when (val outcome = repository.exportBackup(request.folderId, destination, appVersion)) {
+                        is Outcome.Success -> LibraryMessage.Saved(request.suggestedName, destination)
+                        is Outcome.Failure -> LibraryMessage.Failed(outcome.reason)
+                        Outcome.Loading -> null
+                    }
+                mutable.update { it.copy(message = message) }
+            }
+        }
+
+        /** Asks the screen where to save [note] as a PDF ([asPdf]) or as PNG files, one per page. */
+        public fun requestNoteExport(
+            note: Note,
+            asPdf: Boolean,
+        ) {
+            val name = if (asPdf) "${note.title}.pdf" else note.title
+            mutable.update { it.copy(noteExport = NoteExportRequest(note.id, name, asPdf)) }
+        }
+
+        /** Writes the pending note to the PDF at [destination]. A null destination only clears the request. */
+        public fun savePdf(destination: Uri?) {
+            val request = mutable.value.noteExport ?: return
+            mutable.update { it.copy(noteExport = null) }
+            if (destination == null) return
+            viewModelScope.launch {
+                val message =
+                    when (val outcome = repository.exportPdf(request.noteId, destination)) {
+                        is Outcome.Success -> LibraryMessage.Saved(request.suggestedName, destination)
+                        is Outcome.Failure -> LibraryMessage.Failed(outcome.reason)
+                        Outcome.Loading -> null
+                    }
+                mutable.update { it.copy(message = message) }
+            }
+        }
+
+        /** Writes the pending note as one PNG per page into [folder]. A null folder only clears the request. */
+        public fun savePngs(folder: Uri?) {
+            val request = mutable.value.noteExport ?: return
+            mutable.update { it.copy(noteExport = null) }
+            if (folder == null) return
+            viewModelScope.launch {
+                val message =
+                    when (val outcome = repository.exportPng(request.noteId, folder)) {
+                        is Outcome.Success -> LibraryMessage.PngSaved(outcome.value)
+                        is Outcome.Failure -> LibraryMessage.Failed(outcome.reason)
+                        Outcome.Loading -> null
+                    }
+                mutable.update { it.copy(message = message) }
+            }
+        }
+
+        /** Restores the backup at [source] as a new folder in the open folder. Nothing changes unless it is valid. */
+        public fun restoreBackup(source: Uri) {
+            val parent = mutable.value.folderId
+            viewModelScope.launch {
+                val message =
+                    when (val result = repository.restoreBackup(source, parent)) {
+                        is RestoreResult.Restored -> {
+                            refresh()
+                            LibraryMessage.Restored
+                        }
+                        is RestoreResult.Refused -> LibraryMessage.Refused(result.problem)
+                        is RestoreResult.Failed -> LibraryMessage.Failed(result.reason)
+                    }
+                mutable.update { it.copy(message = message) }
             }
         }
 
