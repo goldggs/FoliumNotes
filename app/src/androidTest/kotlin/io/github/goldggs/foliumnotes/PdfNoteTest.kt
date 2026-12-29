@@ -116,6 +116,7 @@ class PdfNoteTest {
         compose.onNodeWithText(text(EditorR.string.tool_ruler)).performScrollTo().performClick()
         compose.onNodeWithText(text(EditorR.string.ruler_show)).performScrollTo().performClick()
         compose.onNodeWithText(text(EditorR.string.ruler_hide)).assertIsDisplayed()
+        compose.onNodeWithText(text(EditorR.string.tool_pen)).performScrollTo().performClick()
         compose.onNodeWithText(text(EditorR.string.pen_ballpoint)).performScrollTo().performClick()
         val before = inkCountText()
         compose.mouseStroke(from = Offset(100f, 300f), to = Offset(300f, 300f))
