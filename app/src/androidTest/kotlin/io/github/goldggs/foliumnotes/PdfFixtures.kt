@@ -1,22 +1,28 @@
 package io.github.goldggs.foliumnotes
 
-import android.content.Context
+import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 
-/** Copies a PDF fixture from the test assets into [directory] and returns the copy. */
+/**
+ * Copies a PDF fixture from the test APK's assets into [directory] and returns the copy. The fixtures ship with the
+ * test APK, so they are read through the instrumentation context, not the app context.
+ */
 fun copyFixture(
-    context: Context,
     name: String,
     directory: File,
 ): File {
     directory.mkdirs()
     val target = File(directory, name)
-    context.assets.open("pdf/$name").use { input -> target.outputStream().use { input.copyTo(it) } }
+    fixtureBytesOf(name).inputStream().use { input -> target.outputStream().use { input.copyTo(it) } }
     return target
 }
 
 /** The bytes of a PDF fixture as shipped. */
-fun fixtureBytes(
-    context: Context,
-    name: String,
-): ByteArray = context.assets.open("pdf/$name").use { it.readBytes() }
+fun fixtureBytes(name: String): ByteArray = fixtureBytesOf(name)
+
+private fun fixtureBytesOf(name: String): ByteArray =
+    InstrumentationRegistry
+        .getInstrumentation()
+        .context.assets
+        .open("pdf/$name")
+        .use { it.readBytes() }

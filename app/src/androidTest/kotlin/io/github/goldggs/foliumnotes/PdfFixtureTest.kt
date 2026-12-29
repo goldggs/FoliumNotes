@@ -33,20 +33,20 @@ class PdfFixtureTest {
 
     @Test
     fun aCorruptFileIsReportedUnreadable() {
-        val result = probePdf(copyFixture(context, "corrupt.pdf", directory))
+        val result = probePdf(copyFixture("corrupt.pdf", directory))
         assertThat(result).isInstanceOf(PdfProbeResult.Unreadable::class.java)
         assertThat((result as PdfProbeResult.Unreadable).reason).isEqualTo(PdfFailure.CORRUPT)
     }
 
     @Test
     fun aPasswordProtectedFileIsReportedAsSuch() {
-        val result = probePdf(copyFixture(context, "password.pdf", directory))
+        val result = probePdf(copyFixture("password.pdf", directory))
         assertThat(result).isInstanceOf(PdfProbeResult.PasswordProtected::class.java)
     }
 
     @Test
     fun aTwoHundredPageFileHasTwoHundredPages() {
-        val result = probePdf(copyFixture(context, "pages200.pdf", directory))
+        val result = probePdf(copyFixture("pages200.pdf", directory))
         assertThat(result).isEqualTo(PdfProbeResult.Ready(200))
     }
 
@@ -57,7 +57,7 @@ class PdfFixtureTest {
     @Test
     fun rendering200PagesMeetsTheTimingGate() =
         runBlocking {
-            val file = copyFixture(context, "pages200.pdf", directory)
+            val file = copyFixture("pages200.pdf", directory)
             val renderer = PdfPageRenderer()
             val millis = LongArray(PAGES)
             for (number in 1..PAGES) {

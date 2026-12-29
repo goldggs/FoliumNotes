@@ -48,7 +48,7 @@ class PdfNoteTest {
 
     @Test
     fun pdfPagesTakeAllToolsAndTheInkSurvivesARestart() {
-        val fixture = copyFixture(context, "pages200.pdf", File(context.cacheDir, "ui-${UUID.randomUUID()}"))
+        val fixture = copyFixture("pages200.pdf", File(context.cacheDir, "ui-${UUID.randomUUID()}"))
         val imported = runBlocking { FileLibraryRepository(context).importPdf(null, Uri.fromFile(fixture)) }
         val note = (imported as Outcome.Success).value
         compose.activityRule.scenario.recreate()
@@ -105,7 +105,7 @@ class PdfNoteTest {
         assertThat(inkCountText()).isEqualTo(inkBeforeRestart)
 
         val copy = File(context.filesDir, "library/notes/${note.id.value}/pdf/source.pdf")
-        assertThat(copy.readBytes()).isEqualTo(fixtureBytes(context, "pages200.pdf"))
+        assertThat(copy.readBytes()).isEqualTo(fixtureBytes("pages200.pdf"))
     }
 
     private fun inkCountText(): String =

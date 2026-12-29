@@ -191,16 +191,16 @@ private fun EditorTopBar(
     TopAppBar(
         title = { Text(text = title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         navigationIcon = {
-            IconButton(onClick = onBack) {
+            IconButton(onClick = onBack, modifier = TouchTargetModifier) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back))
             }
         },
         actions = {
             if (ready != null) {
-                IconButton(onClick = viewModel::undo, enabled = ready.canUndo) {
+                IconButton(onClick = viewModel::undo, enabled = ready.canUndo, modifier = TouchTargetModifier) {
                     Icon(Icons.AutoMirrored.Filled.Undo, stringResource(R.string.action_undo))
                 }
-                IconButton(onClick = viewModel::redo, enabled = ready.canRedo) {
+                IconButton(onClick = viewModel::redo, enabled = ready.canRedo, modifier = TouchTargetModifier) {
                     Icon(Icons.AutoMirrored.Filled.Redo, stringResource(R.string.action_redo))
                 }
                 EditorMenu(ready, viewModel, onZoom, onDelete)
@@ -218,7 +218,7 @@ private fun EditorMenu(
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { open = true }) {
+        IconButton(onClick = { open = true }, modifier = TouchTargetModifier) {
             Icon(Icons.Filled.MoreVert, stringResource(R.string.action_more))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -304,7 +304,7 @@ private fun ToolRow(
                 selected = tool == selected,
                 onClick = { onPick(tool) },
                 label = { Text(text = stringResource(toolLabel(tool))) },
-                modifier = Modifier.padding(end = 6.dp),
+                modifier = TouchTargetModifier.padding(end = 6.dp),
             )
         }
     }
@@ -333,7 +333,7 @@ private fun PenRow(
                 selected = pen == selected,
                 onClick = { onPick(pen) },
                 label = { Text(text = stringResource(penLabel(pen))) },
-                modifier = Modifier.padding(end = 6.dp),
+                modifier = TouchTargetModifier.padding(end = 6.dp),
             )
         }
     }
@@ -364,10 +364,11 @@ private fun WidthRow(
                 selected = step == widthStep,
                 onClick = { viewModel.selectWidth(step) },
                 label = { Text(text = stringResource(R.string.width_step, step + 1)) },
-                modifier = Modifier.padding(end = 6.dp),
+                modifier = TouchTargetModifier.padding(end = 6.dp),
             )
         }
         FilterChip(
+            modifier = TouchTargetModifier,
             selected = pressureEnabled,
             onClick = { viewModel.setPressureEnabled(!pressureEnabled) },
             label = { Text(text = stringResource(R.string.pressure_response)) },
@@ -390,7 +391,7 @@ private fun EraserRow(
                 selected = index == selected,
                 onClick = { onPick(index) },
                 label = { Text(text = stringResource(label)) },
-                modifier = Modifier.padding(end = 6.dp),
+                modifier = TouchTargetModifier.padding(end = 6.dp),
             )
         }
     }
@@ -428,15 +429,16 @@ private fun RulerRow(
             selected = ruler.visible,
             onClick = viewModel::toggleRuler,
             label = { Text(text = stringResource(if (ruler.visible) R.string.ruler_hide else R.string.ruler_show)) },
-            modifier = Modifier.padding(end = 6.dp),
+            modifier = TouchTargetModifier.padding(end = 6.dp),
         )
         FilterChip(
             selected = !ruler.useCentimetres,
             onClick = { viewModel.setRulerCentimetres(false) },
             label = { Text(text = stringResource(R.string.ruler_mm)) },
-            modifier = Modifier.padding(end = 6.dp),
+            modifier = TouchTargetModifier.padding(end = 6.dp),
         )
         FilterChip(
+            modifier = TouchTargetModifier,
             selected = ruler.useCentimetres,
             onClick = { viewModel.setRulerCentimetres(true) },
             label = { Text(text = stringResource(R.string.ruler_cm)) },
@@ -489,7 +491,6 @@ private fun ColorSwatch(
         modifier =
             Modifier
                 .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                .padding(4.dp)
                 .semantics { contentDescription = name }
                 .clickable(role = Role.Button, onClick = { onPick(argb) }),
         contentAlignment = Alignment.Center,
@@ -594,11 +595,15 @@ private fun PageBar(
             )
         }
         Row(verticalAlignment = CenterVertically) {
-            IconButton(onClick = viewModel::previousPage, enabled = ready.page > 1) {
+            IconButton(onClick = viewModel::previousPage, enabled = ready.page > 1, modifier = TouchTargetModifier) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.action_previous_page))
             }
             Text(text = stringResource(R.string.page_label, ready.page, ready.pageCount))
-            IconButton(onClick = viewModel::nextPage, enabled = ready.page < ready.pageCount) {
+            IconButton(
+                onClick = viewModel::nextPage,
+                enabled = ready.page < ready.pageCount,
+                modifier = TouchTargetModifier,
+            ) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.action_next_page))
             }
             if (ready.editablePages) {
@@ -614,7 +619,7 @@ private fun PageBar(
 private fun AddPageButton(onPick: (PageTemplate) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { open = true }) {
+        IconButton(onClick = { open = true }, modifier = TouchTargetModifier) {
             Icon(Icons.Filled.Add, stringResource(R.string.action_add_page))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -717,6 +722,9 @@ private fun JumpToPage(
 }
 
 private const val JUMP_DIGITS: Int = 4
+
+/** The smallest touch target for a control on the editor (48 dp), as the Material guidance asks. */
+private val TouchTargetModifier: Modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
 
 @Composable
 private fun PageRow(

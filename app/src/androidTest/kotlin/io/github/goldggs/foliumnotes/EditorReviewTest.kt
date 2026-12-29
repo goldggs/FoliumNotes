@@ -60,7 +60,7 @@ class EditorReviewTest {
 
     @Test
     fun pensOnAPdfPageAreSavedForReview() {
-        val fixture = copyFixture(context, "pages200.pdf", File(context.cacheDir, "review-${UUID.randomUUID()}"))
+        val fixture = copyFixture("pages200.pdf", File(context.cacheDir, "review-${UUID.randomUUID()}"))
         val imported = runBlocking { FileLibraryRepository(context).importPdf(null, Uri.fromFile(fixture)) }
         val note = (imported as Outcome.Success).value
         compose.activityRule.scenario.recreate()

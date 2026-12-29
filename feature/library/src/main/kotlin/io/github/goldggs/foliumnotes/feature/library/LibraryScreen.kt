@@ -125,7 +125,7 @@ public fun LibraryScreen(
         },
         snackbarHost = { SnackbarHost(snackbarHost) },
     ) { padding ->
-        ScreenBody(state, viewModel, requestImport, Modifier.fillMaxSize().padding(padding))
+        ScreenBody(state, viewModel, Modifier.fillMaxSize().padding(padding))
     }
 
     state.dialog?.let { dialog -> LibraryDialogHost(dialog, viewModel) }
@@ -135,7 +135,6 @@ public fun LibraryScreen(
 private fun ScreenBody(
     state: LibraryUiState,
     viewModel: LibraryViewModel,
-    onImport: () -> Unit,
     modifier: Modifier,
 ) {
     Column(modifier = modifier) {
@@ -148,7 +147,6 @@ private fun ScreenBody(
                 EmptyBody(
                     folderName = screen.folderName,
                     onNewFolder = viewModel::showNewFolder,
-                    onImport = onImport,
                 )
             is LibraryState.Content -> ContentBody(screen, state, viewModel)
             is LibraryState.Error -> ErrorBody(screen.reason, viewModel::refresh)
@@ -277,7 +275,6 @@ private fun LoadingBody() {
 private fun EmptyBody(
     folderName: String?,
     onNewFolder: () -> Unit,
-    onImport: () -> Unit,
 ) {
     val message =
         if (folderName == null) {
@@ -289,8 +286,6 @@ private fun EmptyBody(
         message = message,
         primaryLabel = stringResource(R.string.action_new_folder),
         onPrimary = onNewFolder,
-        secondaryLabel = stringResource(R.string.action_import_pdf),
-        onSecondary = onImport,
     )
 }
 

@@ -33,8 +33,7 @@ class PdfImportTest {
         context.deleteDatabase(dbName)
     }
 
-    private fun uriOf(name: String): Uri =
-        Uri.fromFile(copyFixture(context, name, File(context.cacheDir, "src-$testId")))
+    private fun uriOf(name: String): Uri = Uri.fromFile(copyFixture(name, File(context.cacheDir, "src-$testId")))
 
     private fun noteFolderCount(): Int = notesFolder.list().orEmpty().size
 
@@ -62,7 +61,7 @@ class PdfImportTest {
             assertThat(note.kind).isEqualTo(NoteKind.PDF)
             assertThat((repository.pageCount(note.id) as Outcome.Success).value).isEqualTo(200)
             val copy = File(notesFolder, "${note.id.value}/pdf/source.pdf")
-            assertThat(copy.readBytes()).isEqualTo(fixtureBytes(context, "pages200.pdf"))
+            assertThat(copy.readBytes()).isEqualTo(fixtureBytes("pages200.pdf"))
         }
 
     @Test
@@ -93,6 +92,6 @@ class PdfImportTest {
             val page = (restarted.loadPage(note.id, 3) as Outcome.Success).value
             assertThat(page.strokes).containsExactly(stroke)
             val copy = File(notesFolder, "${note.id.value}/pdf/source.pdf")
-            assertThat(copy.readBytes()).isEqualTo(fixtureBytes(context, "pages200.pdf"))
+            assertThat(copy.readBytes()).isEqualTo(fixtureBytes("pages200.pdf"))
         }
 }
