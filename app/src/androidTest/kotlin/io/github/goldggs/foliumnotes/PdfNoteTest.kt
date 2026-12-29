@@ -63,18 +63,18 @@ class PdfNoteTest {
             )
         pens.forEachIndexed { index, pen ->
             compose.onNodeWithText(text(pen)).performScrollTo().performClick()
-            val y = 120f + index * 40f
+            val y = 60f + index * 40f
             compose.mouseStroke(from = Offset(100f, y), to = Offset(300f, y))
         }
         compose.assertInkCount(6)
 
         compose.onNodeWithText(text(EditorR.string.tool_stroke_eraser)).performScrollTo().performClick()
-        compose.mouseStroke(from = Offset(90f, 120f), to = Offset(310f, 120f))
+        compose.mouseStroke(from = Offset(90f, 100f), to = Offset(310f, 100f))
         compose.assertInkCount(5)
 
         compose.onNodeWithText(text(EditorR.string.tool_pixel_eraser)).performScrollTo().performClick()
         val beforePixel = inkCountText()
-        compose.mouseStroke(from = Offset(200f, 160f), to = Offset(210f, 160f))
+        compose.mouseStroke(from = Offset(200f, 140f), to = Offset(210f, 140f))
         assertThat(inkCountText()).isNotEqualTo(beforePixel)
         val beforeLasso = inkCountText()
 

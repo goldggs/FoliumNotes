@@ -77,7 +77,7 @@ class EditorReviewTest {
             )
         pens.forEachIndexed { index, pen ->
             compose.onNodeWithText(context.getString(pen)).performScrollTo().performClick()
-            val y = 100f + index * 50f
+            val y = 60f + index * 40f
             compose.mouseStroke(from = Offset(60f, y), to = Offset(300f, y + 20f))
         }
     }
