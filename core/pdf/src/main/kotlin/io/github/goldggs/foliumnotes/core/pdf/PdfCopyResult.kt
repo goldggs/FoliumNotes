@@ -13,8 +13,10 @@ public sealed interface PdfCopyResult {
         val bytes: Long,
     ) : PdfCopyResult
 
-    /** The copy failed. Nothing was left at the destination. */
-    public data object Failed : PdfCopyResult
+    /** The copy failed. Nothing was left at the destination. [detail] names the cause, for logs. */
+    public data class Failed(
+        val detail: String,
+    ) : PdfCopyResult
 }
 
 /**
@@ -25,7 +27,7 @@ public fun copyPdfAtomically(
     input: InputStream,
     destination: File,
 ): PdfCopyResult {
-    val directory = destination.absoluteFile.parentFile ?: return PdfCopyResult.Failed
+    val directory = destination.absoluteFile.parentFile ?: return PdfCopyResult.Failed("no parent folder")
     var temp: File? = null
     return try {
         val created = File.createTempFile("import-", ".tmp", directory)
@@ -47,7 +49,7 @@ public fun copyPdfAtomically(
         )
         PdfCopyResult.Copied(bytes)
     } catch (error: IOException) {
-        PdfCopyResult.Failed
+        PdfCopyResult.Failed(error.javaClass.simpleName)
     } finally {
         temp?.takeIf { it.exists() }?.delete()
     }

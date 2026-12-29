@@ -39,7 +39,7 @@ class PdfCopyTest {
 
         val result = copyPdfAtomically(ByteArrayInputStream(byteArrayOf(1)), destination)
 
-        assertThat(result).isEqualTo(PdfCopyResult.Failed)
+        assertThat(result).isInstanceOf(PdfCopyResult.Failed::class.java)
         assertThat(destination.exists()).isFalse()
     }
 }

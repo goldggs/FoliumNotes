@@ -12,12 +12,15 @@ public sealed interface PdfProbeResult {
         val pageCount: Int,
     ) : PdfProbeResult
 
-    /** The file is encrypted and needs a password, which the app does not ask for. */
-    public data object PasswordProtected : PdfProbeResult
+    /** The file is encrypted and needs a password, which the app does not ask for. [detail] is for logs. */
+    public data class PasswordProtected(
+        val detail: String,
+    ) : PdfProbeResult
 
-    /** The file could not be read. [reason] says why, for the error message. */
+    /** The file could not be read. [reason] says why. [detail] is for logs and bug reports, not for users. */
     public data class Unreadable(
         val reason: PdfFailure,
+        val detail: String,
     ) : PdfProbeResult
 }
 
@@ -29,21 +32,31 @@ public enum class PdfFailure { EMPTY_FILE, CORRUPT, NO_PAGES }
  * [PdfProbeResult.PasswordProtected]. Any other failure is [PdfProbeResult.Unreadable].
  */
 public fun probePdf(file: File): PdfProbeResult {
-    if (!file.isFile || file.length() == 0L) return PdfProbeResult.Unreadable(PdfFailure.EMPTY_FILE)
+    if (!file.isFile || file.length() == 0L) return PdfProbeResult.Unreadable(PdfFailure.EMPTY_FILE, "empty file")
     return try {
-        ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
-            PdfRenderer(descriptor).use { renderer ->
-                val count = renderer.pageCount
-                if (count > 0) PdfProbeResult.Ready(count) else PdfProbeResult.Unreadable(PdfFailure.NO_PAGES)
-            }
-        }
+        countPages(file)
     } catch (error: SecurityException) {
-        PdfProbeResult.PasswordProtected
+        PdfProbeResult.PasswordProtected(error.javaClass.simpleName)
     } catch (error: IOException) {
-        PdfProbeResult.Unreadable(PdfFailure.CORRUPT)
+        corrupt(error)
     } catch (error: IllegalArgumentException) {
-        PdfProbeResult.Unreadable(PdfFailure.CORRUPT)
+        corrupt(error)
     } catch (error: IllegalStateException) {
-        PdfProbeResult.Unreadable(PdfFailure.CORRUPT)
+        corrupt(error)
     }
 }
+
+private fun countPages(file: File): PdfProbeResult =
+    ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
+        PdfRenderer(descriptor).use { renderer ->
+            val count = renderer.pageCount
+            if (count > 0) {
+                PdfProbeResult.Ready(count)
+            } else {
+                PdfProbeResult.Unreadable(PdfFailure.NO_PAGES, "no pages")
+            }
+        }
+    }
+
+private fun corrupt(error: Throwable): PdfProbeResult.Unreadable =
+    PdfProbeResult.Unreadable(PdfFailure.CORRUPT, error.javaClass.simpleName)
