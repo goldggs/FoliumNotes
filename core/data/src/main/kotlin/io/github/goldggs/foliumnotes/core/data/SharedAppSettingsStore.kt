@@ -3,7 +3,6 @@ package io.github.goldggs.foliumnotes.core.data
 import android.content.Context
 import androidx.core.content.edit
 import dagger.hilt.android.qualifiers.ApplicationContext
-import io.github.goldggs.foliumnotes.core.ink.PenType
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
