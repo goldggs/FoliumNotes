@@ -97,3 +97,26 @@ write to a staging folder first and move into place only after full validation.
 
 Limits (to be set with the implementation and recorded here): maximum single entry size and maximum
 total uncompressed size. Values are not yet fixed.
+
+## Backup format `.fnbackup` (spec 7.3), version 1
+
+A zip archive. The payload entries use the library layout above (paths relative to the archive root). The
+archive also holds `backup.json`:
+
+```
+{ "format": "foliumnotes-backup", "version": 1, "appVersion": "...", "createdAt": "...",
+  "entries": [ { "path": "notes/<id>/note.json", "size": 123, "sha256": "<64 lowercase hex>" }, ... ] }
+```
+
+- The manifest lists every payload entry and no others. Its file set must match the archive exactly.
+- Import checks, in order: entry paths (no absolute path, no `..`, `.` or empty segment, no backslash, no colon),
+  entry size limit and total size limit (zip bomb protection, read in bounded chunks), entry count, manifest present
+  and parseable, format name, version (a higher version is refused), file set, then each file's size and SHA-256.
+- The first failing check decides the result and nothing is written. Refusals name one problem: not a backup,
+  zip slip, too large, too many entries, manifest missing or invalid, unsupported version, file set mismatch, or
+  checksum mismatch.
+- Default limits: 64 MiB per entry, 512 MiB total, 20,000 entries.
+- Publishing writes into a staging folder and renames it into place in one step. An existing target is never
+  overwritten.
+
+Implemented in `core:backup` (`BackupWriter`, `BackupReader`, `BackupStaging`), tested by `BackupTest`.
