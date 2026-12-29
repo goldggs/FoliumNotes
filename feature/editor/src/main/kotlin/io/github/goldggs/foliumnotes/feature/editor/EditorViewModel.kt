@@ -352,10 +352,9 @@ public class EditorViewModel
             from: Int,
             to: Int,
         ) {
-            val id = noteId ?: return
-            if (isPdf) return
-            if (preview != null || from == to) return
-            if (!validPage(from) || !validPage(to)) return
+            val id = noteId
+            if (id == null || isPdf || preview != null) return
+            if (from == to || !validPage(from) || !validPage(to)) return
             enqueue {
                 when (val outcome = pages.movePage(id, from, to)) {
                     is Outcome.Success -> {
@@ -385,7 +384,10 @@ public class EditorViewModel
             publish()
         }
 
-        /** Closes the PDF file of the note, if it is open. Called when the screen closes. Pages render again on demand. */
+        /**
+         * Closes the PDF file of the note, if it is open. Called when the screen closes. Pages render again on
+         * demand.
+         */
         public fun closeDocument() {
             val id = noteId ?: return
             if (isPdf) enqueue { pages.releasePdf(id) }

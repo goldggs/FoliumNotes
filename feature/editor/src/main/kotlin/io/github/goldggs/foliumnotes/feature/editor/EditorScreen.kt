@@ -665,8 +665,7 @@ private fun PageSheet(
                     number = index + 1,
                     page = page,
                     current = index + 1 == ready.page,
-                    count = ready.pageCount,
-                    editable = ready.editablePages,
+                    pageCount = if (ready.editablePages) ready.pageCount else null,
                     viewModel = viewModel,
                     // The confirmation is a dialog of its own, so the page list closes first.
                     onDelete = {
@@ -724,8 +723,7 @@ private fun PageRow(
     number: Int,
     page: InkPage,
     current: Boolean,
-    count: Int,
-    editable: Boolean,
+    pageCount: Int?,
     viewModel: EditorViewModel,
     onDelete: (Int) -> Unit,
 ) {
@@ -747,18 +745,18 @@ private fun PageRow(
                 text = stringResource(R.string.page_number, number),
                 fontWeight = if (current) FontWeight.Bold else FontWeight.Normal,
             )
-            if (editable) {
+            if (pageCount != null) {
                 Row(modifier = Modifier.horizontalScroll(rememberScrollState())) {
                     TextButton(onClick = { viewModel.movePage(number, number - 1) }, enabled = number > 1) {
                         Text(stringResource(R.string.action_move_earlier))
                     }
-                    TextButton(onClick = { viewModel.movePage(number, number + 1) }, enabled = number < count) {
+                    TextButton(onClick = { viewModel.movePage(number, number + 1) }, enabled = number < pageCount) {
                         Text(stringResource(R.string.action_move_later))
                     }
                     TextButton(onClick = { viewModel.duplicatePage(number) }) {
                         Text(stringResource(R.string.action_copy))
                     }
-                    TextButton(onClick = { onDelete(number) }, enabled = count > 1) {
+                    TextButton(onClick = { onDelete(number) }, enabled = pageCount > 1) {
                         Text(stringResource(R.string.action_delete_page))
                     }
                 }

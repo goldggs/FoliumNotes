@@ -71,7 +71,8 @@ class PdfFixtureTest {
             val p95 = sorted[PAGES * 95 / 100]
             val max = sorted.last()
             println(
-                "PDF_RENDER_TIMING pages=$PAGES median_ms=$median p95_ms=$p95 max_ms=$max cached_bytes=${renderer.cachedBytes}",
+                "PDF_RENDER_TIMING pages=$PAGES median_ms=$median p95_ms=$p95 max_ms=$max " +
+                    "cached_bytes=${renderer.cachedBytes}",
             )
             assertThat(renderer.cachedBytes).isAtMost(PdfPageRenderer.DEFAULT_BUDGET_BYTES)
             assertThat(renderer.cachedBytes).isGreaterThan(0L)

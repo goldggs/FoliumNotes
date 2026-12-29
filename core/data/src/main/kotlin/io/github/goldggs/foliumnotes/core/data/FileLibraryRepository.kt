@@ -108,31 +108,25 @@ public class FileLibraryRepository private constructor(
     ): Outcome<Note> {
         val created = store.createNote(folderId, titleOf(source), NoteKind.PDF)
         val note = (created as? Outcome.Success)?.value ?: return failureOf(created)
-        val count = copyAndCount(note.id, source)
-        if (count !is Outcome.Success) {
-            store.deleteNote(note.id)
-            return failureOf(count)
-        }
-        val paged = pages.createPdfPages(note.id, count.value)
-        if (paged !is Outcome.Success) {
-            store.deleteNote(note.id)
-            return failureOf(paged)
-        }
-        return Outcome.Success(note)
+        val paged =
+            when (val count = copyAndCount(note.id, source)) {
+                is Outcome.Success -> pages.createPdfPages(note.id, count.value)
+                else -> count
+            }
+        if (paged is Outcome.Success) return Outcome.Success(note)
+        store.deleteNote(note.id)
+        return failureOf(paged)
     }
 
     private fun copyAndCount(
         id: NodeId,
         source: Uri,
     ): Outcome<Int> {
-        val file =
-            when (val found = store.pdfFile(id)) {
-                is Outcome.Success -> found.value
-                else -> return failureOf(found)
-            }
-        val input = openSource(source) ?: return Outcome.Failure(FailureReason.UNREADABLE)
-        if (copyPdfAtomically(input, file) !is PdfCopyResult.Copied) return Outcome.Failure(FailureReason.UNREADABLE)
-        return when (val probe = probePdf(file)) {
+        val found = store.pdfFile(id)
+        if (found !is Outcome.Success) return failureOf(found)
+        val copied = openSource(source)?.let { copyPdfAtomically(it, found.value) }
+        if (copied !is PdfCopyResult.Copied) return Outcome.Failure(FailureReason.UNREADABLE)
+        return when (val probe = probePdf(found.value)) {
             is PdfProbeResult.Ready -> Outcome.Success(probe.pageCount)
             is PdfProbeResult.PasswordProtected -> Outcome.Failure(FailureReason.PDF_PASSWORD)
             is PdfProbeResult.Unreadable -> Outcome.Failure(FailureReason.PDF_UNREADABLE)

@@ -10,7 +10,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.io.IOException
 import kotlin.math.min
 
 /**
@@ -92,21 +91,13 @@ public class PdfPageRenderer(
 
     private fun openDocument(file: File): Document? {
         documents[file.path]?.let { return it }
-        return try {
-            val descriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
-            try {
-                Document(descriptor, PdfRenderer(descriptor)).also { documents[file.path] = it }
-            } catch (error: SecurityException) {
-                descriptor.close()
-                throw error
-            }
-        } catch (error: IOException) {
-            null
-        } catch (error: SecurityException) {
-            null
-        } catch (error: IllegalArgumentException) {
-            null
-        }
+        val descriptor =
+            runCatching { ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY) }.getOrNull()
+                ?: return null
+        return runCatching { Document(descriptor, PdfRenderer(descriptor)) }
+            .onFailure { descriptor.close() }
+            .getOrNull()
+            ?.also { documents[file.path] = it }
     }
 
     private fun close(document: Document) {
@@ -114,6 +105,7 @@ public class PdfPageRenderer(
         document.descriptor.close()
     }
 
+    /** Sizes of the page box and the shared render budget. */
     public companion object {
         /** Width of the page box in pixels. Height follows the handwritten page aspect (1000 by 1414 units). */
         public const val BOX_WIDTH_PX: Int = 1200

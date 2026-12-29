@@ -755,18 +755,23 @@ private fun problemText(problem: NameProblem): Int =
 
 internal fun failureText(reason: FailureReason): Int =
     when (reason) {
+        FailureReason.PDF_PASSWORD -> R.string.error_pdf_password
+        FailureReason.PDF_UNREADABLE -> R.string.error_pdf_unreadable
+        else -> storageFailureText(reason)
+    }
+
+private fun storageFailureText(reason: FailureReason): Int =
+    when (reason) {
         FailureReason.NOT_FOUND -> R.string.error_not_found
         FailureReason.UNREADABLE -> R.string.error_unreadable
         FailureReason.UNSUPPORTED_VERSION -> R.string.error_unsupported_version
         FailureReason.NO_SPACE -> R.string.error_no_space
-        FailureReason.NO_NETWORK -> R.string.error_generic
         FailureReason.DENIED -> R.string.error_denied
         FailureReason.INVALID_NAME -> R.string.error_name_characters
         FailureReason.NAME_TAKEN -> R.string.error_name_taken
         FailureReason.INVALID_MOVE -> R.string.error_invalid_move
-        FailureReason.PDF_PASSWORD -> R.string.error_pdf_password
-        FailureReason.PDF_UNREADABLE -> R.string.error_pdf_unreadable
-        FailureReason.UNKNOWN -> R.string.error_generic
+        // Network and unknown failures show the generic message.
+        else -> R.string.error_generic
     }
 
 @Composable
