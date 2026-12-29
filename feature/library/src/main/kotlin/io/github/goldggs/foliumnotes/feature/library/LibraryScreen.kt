@@ -3,6 +3,8 @@
 package io.github.goldggs.foliumnotes.feature.library
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -88,6 +90,11 @@ public fun LibraryScreen(
     val state by viewModel.ui.collectAsStateWithLifecycle()
     val snackbarHost = remember { SnackbarHostState() }
     val messageString = state.message?.let { messageText(it) }
+    val importPicker =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) viewModel.importPdf(uri)
+        }
+    val requestImport: () -> Unit = { importPicker.launch(arrayOf("application/pdf")) }
 
     BackHandler(enabled = state.searchOpen || state.path.isNotEmpty()) {
         if (state.searchOpen) viewModel.setSearchOpen(false) else viewModel.goUp()
@@ -112,6 +119,7 @@ public fun LibraryScreen(
                 BottomActions(
                     onNewFolder = viewModel::showNewFolder,
                     onNewNote = viewModel::showNewNote,
+                    onImport = requestImport,
                 )
             }
         },
@@ -139,7 +147,6 @@ private fun ScreenBody(
                 EmptyBody(
                     folderName = screen.folderName,
                     onNewFolder = viewModel::showNewFolder,
-                    onImport = viewModel::importPdf,
                 )
             is LibraryState.Content -> ContentBody(screen, state, viewModel)
             is LibraryState.Error -> ErrorBody(screen.reason, viewModel::refresh)
@@ -268,7 +275,6 @@ private fun LoadingBody() {
 private fun EmptyBody(
     folderName: String?,
     onNewFolder: () -> Unit,
-    onImport: () -> Unit,
 ) {
     val message =
         if (folderName == null) {
@@ -280,8 +286,6 @@ private fun EmptyBody(
         message = message,
         primaryLabel = stringResource(R.string.action_new_folder),
         onPrimary = onNewFolder,
-        secondaryLabel = stringResource(R.string.action_import_pdf),
-        onSecondary = onImport,
     )
 }
 
@@ -540,6 +544,7 @@ private fun MenuItem(
 private fun BottomActions(
     onNewFolder: () -> Unit,
     onNewNote: () -> Unit,
+    onImport: () -> Unit,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -558,6 +563,12 @@ private fun BottomActions(
         ) {
             Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
             Text(stringResource(R.string.action_new_note), modifier = Modifier.padding(start = 8.dp))
+        }
+        OutlinedButton(
+            onClick = onImport,
+            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+        ) {
+            Text(stringResource(R.string.action_import_pdf))
         }
     }
 }
@@ -739,21 +750,27 @@ private fun problemText(problem: NameProblem): Int =
 
 internal fun failureText(reason: FailureReason): Int =
     when (reason) {
+        FailureReason.PDF_PASSWORD -> R.string.error_pdf_password
+        FailureReason.PDF_UNREADABLE -> R.string.error_pdf_unreadable
+        else -> storageFailureText(reason)
+    }
+
+private fun storageFailureText(reason: FailureReason): Int =
+    when (reason) {
         FailureReason.NOT_FOUND -> R.string.error_not_found
         FailureReason.UNREADABLE -> R.string.error_unreadable
         FailureReason.UNSUPPORTED_VERSION -> R.string.error_unsupported_version
         FailureReason.NO_SPACE -> R.string.error_no_space
-        FailureReason.NO_NETWORK -> R.string.error_generic
         FailureReason.DENIED -> R.string.error_denied
         FailureReason.INVALID_NAME -> R.string.error_name_characters
         FailureReason.NAME_TAKEN -> R.string.error_name_taken
         FailureReason.INVALID_MOVE -> R.string.error_invalid_move
-        FailureReason.UNKNOWN -> R.string.error_generic
+        // Network and unknown failures show the generic message.
+        else -> R.string.error_generic
     }
 
 @Composable
 private fun messageText(message: LibraryMessage): String =
     when (message) {
         is LibraryMessage.Failed -> stringResource(failureText(message.reason))
-        LibraryMessage.ImportUnavailable -> stringResource(R.string.not_available_yet)
     }

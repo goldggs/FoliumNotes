@@ -1,5 +1,5 @@
 package io.github.goldggs.foliumnotes.core.data
-
+import android.graphics.Bitmap
 import io.github.goldggs.foliumnotes.core.common.Outcome
 import io.github.goldggs.foliumnotes.core.ink.InkPage
 import io.github.goldggs.foliumnotes.core.ink.InkStroke
@@ -19,6 +19,15 @@ public interface PageRepository {
         noteId: NodeId,
         number: Int,
     ): Outcome<InkPage>
+
+    /** Page [number] of a PDF note as a bitmap of the page box. Fails when the PDF cannot be rendered. */
+    public suspend fun renderPdfPage(
+        noteId: NodeId,
+        number: Int,
+    ): Outcome<Bitmap>
+
+    /** Closes the PDF file of [noteId] if it is open. Pages are rendered again when they are needed. */
+    public suspend fun releasePdf(noteId: NodeId)
 
     /** Adds a blank page at the end. Returns its number. */
     public suspend fun addPage(

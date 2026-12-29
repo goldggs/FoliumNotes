@@ -67,6 +67,16 @@ class EditorViewModelTest {
 
     /** In-memory pages in order, so tests can reopen a view model over the same "disk". */
     private class FakePages : PageRepository {
+        override suspend fun renderPdfPage(
+            noteId: io.github.goldggs.foliumnotes.core.model.NodeId,
+            number: Int,
+        ): io.github.goldggs.foliumnotes.core.common.Outcome<android.graphics.Bitmap> =
+            io.github.goldggs.foliumnotes.core.common.Outcome.Failure(
+                io.github.goldggs.foliumnotes.core.common.FailureReason.UNREADABLE,
+            )
+
+        override suspend fun releasePdf(noteId: io.github.goldggs.foliumnotes.core.model.NodeId) = Unit
+
         class FakePage(
             var template: PageTemplate,
             var ink: List<InkStroke> = emptyList(),

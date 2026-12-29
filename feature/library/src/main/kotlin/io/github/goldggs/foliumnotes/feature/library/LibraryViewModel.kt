@@ -2,6 +2,7 @@
 
 package io.github.goldggs.foliumnotes.feature.library
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -217,9 +218,22 @@ public class LibraryViewModel
             mutable.update { it.copy(openedNote = null) }
         }
 
-        /** PDF import is wired in Phase 3. Until then the action says so. */
-        public fun importPdf() {
-            mutable.update { it.copy(message = LibraryMessage.ImportUnavailable) }
+        /**
+         * Imports the PDF at [source] into the open folder. A successful import opens the new note. A refused file
+         * shows the reason as a message and leaves the library as it was.
+         */
+        public fun importPdf(source: Uri) {
+            val folderId = mutable.value.folderId
+            viewModelScope.launch {
+                when (val outcome = repository.importPdf(folderId, source)) {
+                    is Outcome.Success -> {
+                        openNote(outcome.value)
+                        refresh()
+                    }
+                    is Outcome.Failure -> mutable.update { it.copy(message = LibraryMessage.Failed(outcome.reason)) }
+                    Outcome.Loading -> Unit
+                }
+            }
         }
 
         /** Clears the message after it has been displayed. */

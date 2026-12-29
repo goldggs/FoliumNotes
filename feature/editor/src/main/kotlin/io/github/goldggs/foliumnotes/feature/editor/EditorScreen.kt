@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
@@ -24,6 +25,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
@@ -53,6 +55,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Alignment.Companion.CenterVertically
@@ -67,6 +70,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -145,6 +149,7 @@ private fun FlushWhenLeaving(viewModel: EditorViewModel) {
         onDispose {
             owner.lifecycle.removeObserver(observer)
             viewModel.flush()
+            viewModel.closeDocument()
         }
     }
 }
@@ -160,6 +165,7 @@ private fun EditorUiState.Ready.toCanvasInput(): InkCanvasInput =
         colorArgb = colorArgb,
         pressureEnabled = pressureEnabled,
         ruler = ruler,
+        background = pdfPage,
     )
 
 private fun canvasActions(viewModel: EditorViewModel): InkCanvasActions =
@@ -185,16 +191,16 @@ private fun EditorTopBar(
     TopAppBar(
         title = { Text(text = title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         navigationIcon = {
-            IconButton(onClick = onBack) {
+            IconButton(onClick = onBack, modifier = TouchTargetModifier) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back))
             }
         },
         actions = {
             if (ready != null) {
-                IconButton(onClick = viewModel::undo, enabled = ready.canUndo) {
+                IconButton(onClick = viewModel::undo, enabled = ready.canUndo, modifier = TouchTargetModifier) {
                     Icon(Icons.AutoMirrored.Filled.Undo, stringResource(R.string.action_undo))
                 }
-                IconButton(onClick = viewModel::redo, enabled = ready.canRedo) {
+                IconButton(onClick = viewModel::redo, enabled = ready.canRedo, modifier = TouchTargetModifier) {
                     Icon(Icons.AutoMirrored.Filled.Redo, stringResource(R.string.action_redo))
                 }
                 EditorMenu(ready, viewModel, onZoom, onDelete)
@@ -212,7 +218,7 @@ private fun EditorMenu(
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { open = true }) {
+        IconButton(onClick = { open = true }, modifier = TouchTargetModifier) {
             Icon(Icons.Filled.MoreVert, stringResource(R.string.action_more))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -232,13 +238,15 @@ private fun EditorMenu(
                 viewModel.openPageList()
                 open = false
             }
-            MenuItem(R.string.action_duplicate_page) {
-                viewModel.duplicatePage()
-                open = false
-            }
-            MenuItem(R.string.action_delete_page, enabled = ready.pageCount > 1) {
-                onDelete(ready.page)
-                open = false
+            if (ready.editablePages) {
+                MenuItem(R.string.action_duplicate_page) {
+                    viewModel.duplicatePage()
+                    open = false
+                }
+                MenuItem(R.string.action_delete_page, enabled = ready.pageCount > 1) {
+                    onDelete(ready.page)
+                    open = false
+                }
             }
         }
     }
@@ -296,7 +304,7 @@ private fun ToolRow(
                 selected = tool == selected,
                 onClick = { onPick(tool) },
                 label = { Text(text = stringResource(toolLabel(tool))) },
-                modifier = Modifier.padding(end = 6.dp),
+                modifier = TouchTargetModifier.padding(end = 6.dp),
             )
         }
     }
@@ -325,7 +333,7 @@ private fun PenRow(
                 selected = pen == selected,
                 onClick = { onPick(pen) },
                 label = { Text(text = stringResource(penLabel(pen))) },
-                modifier = Modifier.padding(end = 6.dp),
+                modifier = TouchTargetModifier.padding(end = 6.dp),
             )
         }
     }
@@ -356,10 +364,11 @@ private fun WidthRow(
                 selected = step == widthStep,
                 onClick = { viewModel.selectWidth(step) },
                 label = { Text(text = stringResource(R.string.width_step, step + 1)) },
-                modifier = Modifier.padding(end = 6.dp),
+                modifier = TouchTargetModifier.padding(end = 6.dp),
             )
         }
         FilterChip(
+            modifier = TouchTargetModifier,
             selected = pressureEnabled,
             onClick = { viewModel.setPressureEnabled(!pressureEnabled) },
             label = { Text(text = stringResource(R.string.pressure_response)) },
@@ -382,7 +391,7 @@ private fun EraserRow(
                 selected = index == selected,
                 onClick = { onPick(index) },
                 label = { Text(text = stringResource(label)) },
-                modifier = Modifier.padding(end = 6.dp),
+                modifier = TouchTargetModifier.padding(end = 6.dp),
             )
         }
     }
@@ -420,15 +429,16 @@ private fun RulerRow(
             selected = ruler.visible,
             onClick = viewModel::toggleRuler,
             label = { Text(text = stringResource(if (ruler.visible) R.string.ruler_hide else R.string.ruler_show)) },
-            modifier = Modifier.padding(end = 6.dp),
+            modifier = TouchTargetModifier.padding(end = 6.dp),
         )
         FilterChip(
             selected = !ruler.useCentimetres,
             onClick = { viewModel.setRulerCentimetres(false) },
             label = { Text(text = stringResource(R.string.ruler_mm)) },
-            modifier = Modifier.padding(end = 6.dp),
+            modifier = TouchTargetModifier.padding(end = 6.dp),
         )
         FilterChip(
+            modifier = TouchTargetModifier,
             selected = ruler.useCentimetres,
             onClick = { viewModel.setRulerCentimetres(true) },
             label = { Text(text = stringResource(R.string.ruler_cm)) },
@@ -481,7 +491,6 @@ private fun ColorSwatch(
         modifier =
             Modifier
                 .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                .padding(4.dp)
                 .semantics { contentDescription = name }
                 .clickable(role = Role.Button, onClick = { onPick(argb) }),
         contentAlignment = Alignment.Center,
@@ -578,16 +587,29 @@ private fun PageBar(
                 color = MaterialTheme.colorScheme.error,
             )
         }
+        if (ready.pdfFailed) {
+            Text(
+                text = stringResource(R.string.pdf_page_unreadable),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
         Row(verticalAlignment = CenterVertically) {
-            IconButton(onClick = viewModel::previousPage, enabled = ready.page > 1) {
+            IconButton(onClick = viewModel::previousPage, enabled = ready.page > 1, modifier = TouchTargetModifier) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.action_previous_page))
             }
             Text(text = stringResource(R.string.page_label, ready.page, ready.pageCount))
-            IconButton(onClick = viewModel::nextPage, enabled = ready.page < ready.pageCount) {
+            IconButton(
+                onClick = viewModel::nextPage,
+                enabled = ready.page < ready.pageCount,
+                modifier = TouchTargetModifier,
+            ) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, stringResource(R.string.action_next_page))
             }
-            Spacer(modifier = Modifier.width(8.dp))
-            AddPageButton(onPick = viewModel::addPage)
+            if (ready.editablePages) {
+                Spacer(modifier = Modifier.width(8.dp))
+                AddPageButton(onPick = viewModel::addPage)
+            }
         }
     }
 }
@@ -597,7 +619,7 @@ private fun PageBar(
 private fun AddPageButton(onPick: (PageTemplate) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { open = true }) {
+        IconButton(onClick = { open = true }, modifier = TouchTargetModifier) {
             Icon(Icons.Filled.Add, stringResource(R.string.action_add_page))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -636,13 +658,19 @@ private fun PageSheet(
             style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
         )
+        JumpToPage(
+            pageCount = ready.pageCount,
+            current = ready.page,
+            onJump = { viewModel.goToPage(it) },
+            onDone = viewModel::closePageList,
+        )
         LazyColumn(modifier = Modifier.padding(horizontal = 16.dp)) {
             itemsIndexed(ready.thumbnails) { index, page ->
                 PageRow(
                     number = index + 1,
                     page = page,
                     current = index + 1 == ready.page,
-                    count = ready.pageCount,
+                    pageCount = if (ready.editablePages) ready.pageCount else null,
                     viewModel = viewModel,
                     // The confirmation is a dialog of its own, so the page list closes first.
                     onDelete = {
@@ -655,12 +683,55 @@ private fun PageSheet(
     }
 }
 
+/** Opens a page by number. Out-of-range numbers and the current page are refused by the button. */
+@Composable
+private fun JumpToPage(
+    pageCount: Int,
+    current: Int,
+    onJump: (Int) -> Unit,
+    onDone: () -> Unit,
+) {
+    var text by rememberSaveable { mutableStateOf("") }
+    val target = text.toIntOrNull()
+    val valid = target != null && target in 1..pageCount && target != current
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = CenterVertically,
+    ) {
+        OutlinedTextField(
+            value = text,
+            onValueChange = { typed -> text = typed.filter { it.isDigit() }.take(JUMP_DIGITS) },
+            label = { Text(stringResource(R.string.jump_to_page)) },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(
+            onClick = {
+                if (target != null) {
+                    onJump(target)
+                    onDone()
+                }
+            },
+            enabled = valid,
+            modifier = Modifier.heightIn(min = 48.dp),
+        ) {
+            Text(stringResource(R.string.action_go))
+        }
+    }
+}
+
+private const val JUMP_DIGITS: Int = 4
+
+/** The smallest touch target for a control on the editor (48 dp), as the Material guidance asks. */
+private val TouchTargetModifier: Modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+
 @Composable
 private fun PageRow(
     number: Int,
     page: InkPage,
     current: Boolean,
-    count: Int,
+    pageCount: Int?,
     viewModel: EditorViewModel,
     onDelete: (Int) -> Unit,
 ) {
@@ -682,18 +753,20 @@ private fun PageRow(
                 text = stringResource(R.string.page_number, number),
                 fontWeight = if (current) FontWeight.Bold else FontWeight.Normal,
             )
-            Row(modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                TextButton(onClick = { viewModel.movePage(number, number - 1) }, enabled = number > 1) {
-                    Text(stringResource(R.string.action_move_earlier))
-                }
-                TextButton(onClick = { viewModel.movePage(number, number + 1) }, enabled = number < count) {
-                    Text(stringResource(R.string.action_move_later))
-                }
-                TextButton(onClick = { viewModel.duplicatePage(number) }) {
-                    Text(stringResource(R.string.action_copy))
-                }
-                TextButton(onClick = { onDelete(number) }, enabled = count > 1) {
-                    Text(stringResource(R.string.action_delete_page))
+            if (pageCount != null) {
+                Row(modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                    TextButton(onClick = { viewModel.movePage(number, number - 1) }, enabled = number > 1) {
+                        Text(stringResource(R.string.action_move_earlier))
+                    }
+                    TextButton(onClick = { viewModel.movePage(number, number + 1) }, enabled = number < pageCount) {
+                        Text(stringResource(R.string.action_move_later))
+                    }
+                    TextButton(onClick = { viewModel.duplicatePage(number) }) {
+                        Text(stringResource(R.string.action_copy))
+                    }
+                    TextButton(onClick = { onDelete(number) }, enabled = pageCount > 1) {
+                        Text(stringResource(R.string.action_delete_page))
+                    }
                 }
             }
         }

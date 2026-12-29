@@ -1,7 +1,11 @@
 package io.github.goldggs.foliumnotes.core.data
-
+import android.content.ContentResolver
 import android.content.Context
+import android.graphics.Bitmap
+import android.net.Uri
+import android.provider.OpenableColumns
 import dagger.hilt.android.qualifiers.ApplicationContext
+import io.github.goldggs.foliumnotes.core.common.FailureReason
 import io.github.goldggs.foliumnotes.core.common.Outcome
 import io.github.goldggs.foliumnotes.core.common.SystemTimeSource
 import io.github.goldggs.foliumnotes.core.ink.InkPage
@@ -10,16 +14,25 @@ import io.github.goldggs.foliumnotes.core.ink.PageTemplate
 import io.github.goldggs.foliumnotes.core.model.DeleteSummary
 import io.github.goldggs.foliumnotes.core.model.Folder
 import io.github.goldggs.foliumnotes.core.model.FolderContents
+import io.github.goldggs.foliumnotes.core.model.NameRules
 import io.github.goldggs.foliumnotes.core.model.NodeId
 import io.github.goldggs.foliumnotes.core.model.Note
+import io.github.goldggs.foliumnotes.core.model.NoteKind
 import io.github.goldggs.foliumnotes.core.model.SearchResults
 import io.github.goldggs.foliumnotes.core.model.SearchScope
+import io.github.goldggs.foliumnotes.core.pdf.PdfCopyResult
+import io.github.goldggs.foliumnotes.core.pdf.PdfPageRenderer
+import io.github.goldggs.foliumnotes.core.pdf.PdfProbeResult
+import io.github.goldggs.foliumnotes.core.pdf.copyPdfAtomically
+import io.github.goldggs.foliumnotes.core.pdf.probePdf
 import io.github.goldggs.foliumnotes.core.storage.LibraryStore
 import io.github.goldggs.foliumnotes.core.storage.PageStore
 import io.github.goldggs.foliumnotes.core.storage.RoomLibraryIndex
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.IOException
+import java.io.InputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -34,15 +47,20 @@ import javax.inject.Singleton
 public class FileLibraryRepository private constructor(
     private val store: LibraryStore,
     private val pages: PageStore,
+    private val pdfRenderer: PdfPageRenderer,
+    private val resolver: ContentResolver,
 ) : LibraryRepository,
     PageRepository {
     /** Production constructor: the library under the app's files folder, indexed in the app's databases folder. */
     @Inject
     public constructor(
         @ApplicationContext context: Context,
-    ) : this(productionParts(context))
+    ) : this(productionParts(context), context.contentResolver)
 
-    private constructor(parts: Parts) : this(parts.store, parts.pages)
+    private constructor(
+        parts: Parts,
+        resolver: ContentResolver,
+    ) : this(parts.store, parts.pages, PdfPageRenderer(), resolver)
 
     /**
      * Test seam: a repository over an explicit library folder and index database. Tests use this so that each
@@ -52,7 +70,101 @@ public class FileLibraryRepository private constructor(
         context: Context,
         root: File,
         indexDatabaseName: String,
-    ) : this(partsFor(root, RoomLibraryIndex(context, indexDatabaseName)))
+    ) : this(partsFor(root, RoomLibraryIndex(context, indexDatabaseName)), context.contentResolver)
+
+    override suspend fun importPdf(
+        folderId: NodeId?,
+        source: Uri,
+    ): Outcome<Note> = withContext(Dispatchers.IO) { importPdfNow(folderId, source) }
+
+    override suspend fun renderPdfPage(
+        noteId: NodeId,
+        number: Int,
+    ): Outcome<Bitmap> =
+        withContext(Dispatchers.IO) {
+            when (val file = store.pdfFile(noteId)) {
+                is Outcome.Success ->
+                    pdfRenderer.render(file.value, number)?.let { Outcome.Success(it) }
+                        ?: Outcome.Failure(FailureReason.UNREADABLE)
+                is Outcome.Failure -> Outcome.Failure(file.reason)
+                Outcome.Loading -> Outcome.Failure(FailureReason.UNKNOWN)
+            }
+        }
+
+    override suspend fun releasePdf(noteId: NodeId) {
+        withContext(Dispatchers.IO) {
+            val file = store.pdfFile(noteId)
+            if (file is Outcome.Success) pdfRenderer.release(file.value)
+        }
+    }
+
+    /**
+     * Creates the note, copies the PDF into it, checks it, and writes one blank page file per PDF page. A failure
+     * at any step deletes the note, so no half-made note is left in the library.
+     */
+    private fun importPdfNow(
+        folderId: NodeId?,
+        source: Uri,
+    ): Outcome<Note> {
+        val created = store.createNote(folderId, titleOf(source), NoteKind.PDF)
+        val note = (created as? Outcome.Success)?.value ?: return failureOf(created)
+        val paged =
+            when (val count = copyAndCount(note.id, source)) {
+                is Outcome.Success -> pages.createPdfPages(note.id, count.value)
+                else -> count
+            }
+        if (paged is Outcome.Success) return Outcome.Success(note)
+        store.deleteNote(note.id)
+        return failureOf(paged)
+    }
+
+    private fun copyAndCount(
+        id: NodeId,
+        source: Uri,
+    ): Outcome<Int> {
+        val found = store.pdfFile(id)
+        if (found !is Outcome.Success) return failureOf(found)
+        val copied = openSource(source)?.let { copyPdfAtomically(it, found.value) }
+        if (copied !is PdfCopyResult.Copied) return Outcome.Failure(FailureReason.UNREADABLE)
+        return when (val probe = probePdf(found.value)) {
+            is PdfProbeResult.Ready -> Outcome.Success(probe.pageCount)
+            is PdfProbeResult.PasswordProtected -> Outcome.Failure(FailureReason.PDF_PASSWORD)
+            is PdfProbeResult.Unreadable -> Outcome.Failure(FailureReason.PDF_UNREADABLE)
+        }
+    }
+
+    @Suppress("SwallowedException") // The provider's message is never shown; the caller reports UNREADABLE (spec 11).
+    private fun openSource(source: Uri): InputStream? =
+        try {
+            resolver.openInputStream(source)
+        } catch (error: IOException) {
+            null
+        } catch (error: SecurityException) {
+            null
+        }
+
+    /** The file name without ".pdf", or a plain default when the name cannot be used as a note title. */
+    @Suppress("SwallowedException") // A provider that refuses the name query leaves the default title (spec 11).
+    private fun titleOf(source: Uri): String {
+        val name =
+            try {
+                resolver.query(source, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                    if (cursor.moveToFirst()) cursor.getString(0) else null
+                }
+            } catch (error: SecurityException) {
+                null
+            }
+        val base =
+            name
+                .orEmpty()
+                .removeSuffix(".pdf")
+                .removeSuffix(".PDF")
+                .trim()
+        return if (base.isEmpty() || NameRules.problemWith(base) != null) DEFAULT_PDF_TITLE else base
+    }
+
+    private fun <T> failureOf(outcome: Outcome<*>): Outcome<T> =
+        Outcome.Failure(if (outcome is Outcome.Failure) outcome.reason else FailureReason.UNKNOWN)
 
     override suspend fun pageCount(noteId: NodeId): Outcome<Int> = onIo { pages.pageCount(noteId) }
 
@@ -142,6 +254,7 @@ public class FileLibraryRepository private constructor(
 
     private companion object {
         const val LIBRARY_DIR = "library"
+        const val DEFAULT_PDF_TITLE = "Imported PDF"
 
         /** One index shared by the library and the pages, so the index database is opened once. */
         fun productionParts(context: Context): Parts =

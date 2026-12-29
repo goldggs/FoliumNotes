@@ -7,3 +7,7 @@ plugins {
 android {
     namespace = "io.github.goldggs.foliumnotes.core.pdf"
 }
+
+dependencies {
+    implementation(libs.kotlinx.coroutines.android)
+}

@@ -152,11 +152,12 @@ public class LibraryStore(
             summary
         }
 
-    /** Creates a handwritten note. A title already used in [folderId] gets a number appended. */
+    /** Creates a note. A title already used in [folderId] gets a number appended. */
     @Synchronized
     public fun createNote(
         folderId: NodeId?,
         title: String,
+        kind: NoteKind = NoteKind.HANDWRITTEN,
     ): Outcome<Note> =
         writing {
             val clean = validName(title)
@@ -168,7 +169,7 @@ public class LibraryStore(
                     id = NodeId(newId()),
                     folderId = folderId,
                     title = ConflictNames.resolve(clean, siblings),
-                    kind = NoteKind.HANDWRITTEN,
+                    kind = kind,
                     created = now,
                     modified = now,
                 )
@@ -235,6 +236,18 @@ public class LibraryStore(
                 )
             persistNote(copy)
             copy
+        }
+
+    /**
+     * The file that holds the PDF of a PDF note, in the note's own folder. The folder is created if it is missing.
+     * The file may not exist yet. Fails with NOT_FOUND for a note that is not a PDF note.
+     */
+    @Synchronized
+    public fun pdfFile(id: NodeId): Outcome<File> =
+        reading {
+            val note = index.note(id) ?: throw LibraryFailure(FailureReason.NOT_FOUND)
+            if (note.kind != NoteKind.PDF) throw LibraryFailure(FailureReason.NOT_FOUND)
+            File(noteDirectory(id), PDF_FILE).also { it.parentFile?.mkdirs() }
         }
 
     /** Deletes a note and its files. */
@@ -363,6 +376,7 @@ public class LibraryStore(
         const val FOLDER_FILE = "folder.json"
         const val NOTE_FILE = "note.json"
         const val COPY_SUFFIX = " (copy)"
+        const val PDF_FILE = "pdf/source.pdf"
     }
 }
 

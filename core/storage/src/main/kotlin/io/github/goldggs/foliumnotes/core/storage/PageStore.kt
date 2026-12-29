@@ -52,6 +52,25 @@ public class PageStore(
             number
         }
 
+    /**
+     * Creates pages 1 to [count] for a PDF note. Each page file is blank; the PDF supplies the paper, and page n
+     * is PDF page n. Fails if the note already has pages.
+     */
+    @Synchronized
+    public fun createPdfPages(
+        noteId: NodeId,
+        count: Int,
+    ): Outcome<Int> =
+        noteGuarded(noteId) {
+            require(count >= 1) { "A PDF needs at least one page" }
+            require(countPages(noteId) == 0) { "The note already has pages" }
+            for (number in 1..count) {
+                writeAtomically(pageFile(noteId, number), encodePageMeta(PageTemplate.BLANK))
+            }
+            index.setPageCount(noteId, count)
+            count
+        }
+
     /** Writes the strokes of page [number]. The page must exist. The old ink stays if the write fails. */
     @Synchronized
     public fun saveInk(

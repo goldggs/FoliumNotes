@@ -66,7 +66,4 @@ public sealed interface LibraryMessage {
     public data class Failed(
         public val reason: FailureReason,
     ) : LibraryMessage
-
-    /** Importing PDFs arrives in Phase 3. */
-    public data object ImportUnavailable : LibraryMessage
 }
