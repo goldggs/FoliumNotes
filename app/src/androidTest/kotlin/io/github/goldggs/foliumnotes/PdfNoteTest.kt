@@ -1,6 +1,5 @@
 package io.github.goldggs.foliumnotes
 
-import android.net.Uri
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -25,13 +24,10 @@ import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.common.truth.Truth.assertThat
 import io.github.goldggs.foliumnotes.core.common.Outcome
-import io.github.goldggs.foliumnotes.core.data.FileLibraryRepository
 import io.github.goldggs.foliumnotes.feature.editor.INK_CANVAS_TAG
-import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import java.io.File
-import java.util.UUID
 import io.github.goldggs.foliumnotes.feature.editor.R as EditorR
 
 /**
@@ -48,8 +44,7 @@ class PdfNoteTest {
 
     @Test
     fun pdfPagesTakeAllToolsAndTheInkSurvivesARestart() {
-        val fixture = copyFixture("pages200.pdf", File(context.cacheDir, "ui-${UUID.randomUUID()}"))
-        val imported = runBlocking { FileLibraryRepository(context).importPdf(null, Uri.fromFile(fixture)) }
+        val imported = importFixtureIntoAppLibrary(context, "pages200.pdf")
         val note = (imported as Outcome.Success).value
         compose.activityRule.scenario.recreate()
         compose.openLibraryNote(note.title)

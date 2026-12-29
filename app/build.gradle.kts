@@ -14,6 +14,8 @@ android {
 }
 
 dependencies {
+    // Annotation processing for the test entry point that reaches the app's own library repository.
+    add("kspAndroidTest", libs.hilt.compiler)
     implementation(project(":core:model"))
     implementation(project(":core:designsystem"))
     implementation(project(":core:navigation"))
