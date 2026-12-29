@@ -74,13 +74,13 @@ class PdfNoteTest {
         compose.assertInkCount(6)
 
         compose.onNodeWithText(text(EditorR.string.tool_stroke_eraser)).performScrollTo().performClick()
-        // A short path that crosses the stroke at y=100 at right angles; a path along the stroke is degenerate.
-        compose.mouseStroke(from = Offset(200f, 80f), to = Offset(200f, 120f))
+        // The eraser reacts to the points it reports, so the path has a sample on the stroke at y=100.
+        compose.mousePath(listOf(Offset(200f, 80f), Offset(200f, 100f), Offset(200f, 120f)))
         compose.assertInkCount(5)
 
         compose.onNodeWithText(text(EditorR.string.tool_pixel_eraser)).performScrollTo().performClick()
         val beforePixel = inkCountText()
-        compose.mouseStroke(from = Offset(200f, 120f), to = Offset(200f, 160f))
+        compose.mousePath(listOf(Offset(200f, 120f), Offset(200f, 140f), Offset(200f, 160f)))
         assertThat(inkCountText()).isNotEqualTo(beforePixel)
         val beforeLasso = inkCountText()
 
