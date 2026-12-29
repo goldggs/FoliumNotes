@@ -1,0 +1,18 @@
+name = "foliumnotes-suggestions-relay"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+
+# Own KV namespace, separate from the bug relay. Owner step: create it and paste its ID here.
+[[kv_namespaces]]
+binding = "RATE_LIMIT"
+id = "REPLACE_WITH_SUGGESTIONS_KV_NAMESPACE_ID"
+
+# Public, non-secret IDs for the GraphQL mutation. Owner steps: see README.
+# The Worker refuses to post while either value still starts with REPLACE_.
+[vars]
+REPO_NODE_ID = "R_kgDOWjpPgg"
+IDEAS_CATEGORY_ID = "REPLACE_WITH_IDEAS_CATEGORY_ID"
+
+# Secrets (set with `wrangler secret put`, never committed):
+#   GITHUB_TOKEN   fine-grained PAT, Discussions read and write on ianthella/FoliumNotes only
+#   CLIENT_SALT    a new random string, different from the bug relay salt

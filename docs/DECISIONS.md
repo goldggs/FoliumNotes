@@ -157,3 +157,12 @@ Entries are added as work proceeds. Newest entries go at the bottom of their sec
 | D108 | Every failure (network, HTTP error, rate limit, bad reply) shows the same message with no detail. | No relay error text reaches the user or logs. |
 | D109 | The composer starts with category Other, or Crash when opened from the crash notice. | The crash path needs no extra choice; Other is the neutral default. |
 | D110 | The relay repository is now `ianthella/FoliumNotes`. Relay handler tests use mocked KV and GitHub fetch and run in the CI relay job on Node 22. | The repository was renamed; local tests need no live services. |
+| D111 | Suggestions use their own Worker, KV namespace, and `CLIENT_SALT`, separate from the bug relay. | A leak or quota problem in one relay must not affect the other, as the spec requires. |
+| D112 | The suggestion relay returns 503 `not_configured` and posts nothing while `REPO_NODE_ID` or `IDEAS_CATEGORY_ID` starts with `REPLACE_`. | Fail closed: a deploy with placeholders cannot post to the wrong place or spend quota. |
+| D113 | The suggestion composer shows pen, width, and tool as one row, default off. | Matches the spec list and the combined value the report composer already builds; no new pen data is added. |
+| D114 | Back from a suggestion opened from the report composer returns to that report composer; from Settings it returns to Settings. | The user keeps their place in the flow they came from. |
+| D115 | The relay sends no labels; the category is in the discussion body. | `createDiscussion` takes no labels, and Ideas discussions are already grouped by category. |
+| D116 | Suggestion description is required (max 2000), while bug report description stays optional. | The spec makes a suggestion's description required. |
+| D117 | `REPO_NODE_ID` lives in `wrangler.toml` as a public variable; `GITHUB_TOKEN` and `CLIENT_SALT` are secrets. | Node IDs are not secret; the token and salt must never be committed. |
+| D118 | Settings feedback routes are grouped in `FeedbackRoutes` so `settingsActions` stays under the detekt parameter limit. | Keeps the parameter list short without changing behaviour. |
+| D119 | The bug relay's `wrangler.toml` comment now names `ianthella/FoliumNotes`, not `goldggs`. | The repository was renamed (D110); the comment was stale. |

@@ -54,6 +54,12 @@ jobs:
           npm install --no-audit --no-fund
           npm run typecheck
           npm test
+      - name: Suggestions relay unit tests
+        working-directory: suggestions-relay
+        run: |
+          npm install --no-audit --no-fund
+          npm run typecheck
+          npm test
 
   instrumented:
     name: Instrumented tests (emulator)
