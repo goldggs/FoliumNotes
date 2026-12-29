@@ -62,4 +62,6 @@ public enum class ReportProblem {
     TITLE_MISSING,
     TITLE_TOO_LONG,
     DESCRIPTION_TOO_LONG,
+    DESCRIPTION_MISSING,
+    CATEGORY_MISSING,
 }

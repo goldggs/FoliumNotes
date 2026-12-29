@@ -37,6 +37,9 @@
     <string name="feedback_report">Report a problem</string>
     <string name="feedback_report_help">Describe a problem. You see the exact text before anything is sent.</string>
 
+    <string name="feedback_suggest">Send a suggestion</string>
+    <string name="feedback_suggest_help">Ask for a missing feature or a change. Suggestions are posted publicly in the FoliumNotes Ideas discussions.</string>
+
     <string name="section_about">About</string>
     <string name="about_version">Version</string>
     <string name="about_build">Build</string>

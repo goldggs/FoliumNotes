@@ -1,6 +1,5 @@
 package io.github.goldggs.foliumnotes.feature.feedback
 
-import io.github.goldggs.foliumnotes.core.common.Endpoints
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -11,34 +10,43 @@ import java.net.HttpURLConnection
 import java.net.URL
 import javax.inject.Inject
 
-/** The result of posting a report. The failure carries no detail, so no error text reaches the user or logs. */
+/** The result of posting a report or a suggestion. The failure carries no detail, so no error text reaches the user. */
 public sealed interface SendOutcome {
-    /** The relay accepted the report. [issueNumber] is null when the relay did not return one. */
+    /** The relay accepted the post. [issueNumber] is null when the relay did not return a number. */
     public data class Sent(
         public val issueNumber: Int?,
     ) : SendOutcome
 
-    /** The report was not accepted. The user can share the text instead. */
+    /** The post was not accepted. The user can share the text instead. */
     public object Failed : SendOutcome
 }
 
-/** Posts a JSON report body. Tests replace this with a fake. */
+/** Posts a JSON body to a relay. Tests replace this with a fake. */
 public interface ReportTransport {
-    /** Posts [body] to the bug report endpoint. */
-    public suspend fun post(body: String): SendOutcome
+    /** Posts [body] to [url]. */
+    public suspend fun post(
+        url: String,
+        body: String,
+    ): SendOutcome
 }
 
-/** Posts reports over HTTPS with the platform HTTP client. */
+/** Posts reports and suggestions over HTTPS with the platform HTTP client. */
 public class HttpReportTransport
     @Inject
     constructor() : ReportTransport {
-        override suspend fun post(body: String): SendOutcome =
+        override suspend fun post(
+            url: String,
+            body: String,
+        ): SendOutcome =
             withContext(Dispatchers.IO) {
-                runCatching { send(body) }.getOrDefault(SendOutcome.Failed)
+                runCatching { send(url, body) }.getOrDefault(SendOutcome.Failed)
             }
 
-        private fun send(body: String): SendOutcome {
-            val connection = URL(Endpoints.BUG_REPORT_ENDPOINT).openConnection() as HttpURLConnection
+        private fun send(
+            url: String,
+            body: String,
+        ): SendOutcome {
+            val connection = URL(url).openConnection() as HttpURLConnection
             return try {
                 connection.requestMethod = "POST"
                 connection.connectTimeout = TIMEOUT_MILLIS

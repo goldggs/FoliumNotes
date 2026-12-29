@@ -60,11 +60,13 @@ private val itemLabels: Map<ReportItem, Int> =
         ReportItem.PDF_NAMES to R.string.diag_pdf_names,
     )
 
-private val problemLabels: Map<ReportProblem, Int> =
+internal val problemLabels: Map<ReportProblem, Int> =
     mapOf(
         ReportProblem.TITLE_MISSING to R.string.report_problem_title_missing,
         ReportProblem.TITLE_TOO_LONG to R.string.report_problem_title_too_long,
         ReportProblem.DESCRIPTION_TOO_LONG to R.string.report_problem_description_too_long,
+        ReportProblem.DESCRIPTION_MISSING to R.string.report_problem_description_missing,
+        ReportProblem.CATEGORY_MISSING to R.string.report_problem_category_missing,
     )
 
 /** The composer: title, category, description, and the diagnostics checkboxes. */
@@ -73,6 +75,7 @@ internal fun ComposeContent(
     state: FeedbackState,
     viewModel: FeedbackViewModel,
     modifier: Modifier,
+    onSuggest: () -> Unit,
 ) {
     val titleProblem = state.composeProblem?.takeIf { it != ReportProblem.DESCRIPTION_TOO_LONG }
     val descriptionProblem = state.composeProblem?.takeIf { it == ReportProblem.DESCRIPTION_TOO_LONG }
@@ -117,6 +120,9 @@ internal fun ComposeContent(
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         ) {
             Text(stringResource(R.string.report_preview))
+        }
+        TextButton(onClick = onSuggest, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.suggest_switch))
         }
     }
 }
@@ -199,7 +205,7 @@ internal fun ResultContent(
 }
 
 @Composable
-private fun CategoryRow(
+internal fun CategoryRow(
     label: String,
     selected: Boolean,
     onSelect: () -> Unit,
@@ -218,7 +224,7 @@ private fun CategoryRow(
 }
 
 @Composable
-private fun DiagnosticRow(
+internal fun DiagnosticRow(
     label: String,
     checked: Boolean,
     onToggle: () -> Unit,
