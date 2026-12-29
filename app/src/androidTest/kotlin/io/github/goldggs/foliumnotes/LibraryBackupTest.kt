@@ -50,10 +50,14 @@ class LibraryBackupTest {
     /** The folder and the PDF note inside it. They exist before the activity starts, so the list shows them. */
     private var seededNoteTitle: String = ""
 
+    /** Folders that existed before this test. Anything else the test adds is removed afterwards. */
+    private var foldersBefore: Set<String> = emptySet()
+
     private val seed =
         object : ExternalResource() {
             override fun before() {
                 runBlocking {
+                    foldersBefore = (repository.allFolders() as Outcome.Success).value.map { it.id.value }.toSet()
                     val folder = (repository.createFolder(null, folderName) as Outcome.Success).value
                     val fixture = copyFixture("pages200.pdf", File(context.cacheDir, "seed-$tag"))
                     val note = (repository.importPdf(folder.id, Uri.fromFile(fixture)) as Outcome.Success).value
@@ -64,7 +68,7 @@ class LibraryBackupTest {
             override fun after() {
                 runBlocking {
                     val folders = (repository.allFolders() as Outcome.Success).value
-                    folders.filter { it.name.contains(tag) }.forEach { repository.deleteFolder(it.id) }
+                    folders.filter { it.id.value !in foldersBefore }.forEach { repository.deleteFolder(it.id) }
                 }
                 backupFile.delete()
             }

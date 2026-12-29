@@ -278,14 +278,13 @@ class LibraryImportTest {
                 json(it)["id"]!!.jsonPrimitive.content
             }.toSet()
         for ((path, bytes) in ready.files) {
-            val obj = json(bytes)
             // The wrapper's parent is the target folder, which is not part of the import.
             if (path.endsWith("/folder.json") && path != "folders/${ready.wrapperId}/folder.json") {
-                val parent = obj["parentId"]?.takeUnless { it is JsonNull }?.jsonPrimitive?.content
+                val parent = json(bytes)["parentId"]?.takeUnless { it is JsonNull }?.jsonPrimitive?.content
                 assertThat(parent == null || parent in folderIds).isTrue()
             }
             if (path.endsWith("/note.json")) {
-                assertThat(obj["folderId"]!!.jsonPrimitive.content in folderIds).isTrue()
+                assertThat(json(bytes)["folderId"]!!.jsonPrimitive.content in folderIds).isTrue()
             }
         }
         // The old IDs from the source library appear nowhere in the import.
