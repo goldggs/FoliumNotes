@@ -11,7 +11,6 @@
             The CPE match is a false positive for this artifact. See D139.
         </notes>
         <packageUrl regex="true">^pkg:maven/androidx\.sqlite/.*@.*$</packageUrl>
-        <cpe regex="true">^cpe:2\.3:a:sqlite:sqlite:.*$</cpe>
     </suppress>
     <suppress until="2027-06-30Z">
         <notes>
