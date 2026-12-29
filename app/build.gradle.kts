@@ -1,4 +1,4 @@
-import org.cyclonedx.gradle.CyclonedxDirectTask
+import org.cyclonedx.gradle.BaseCyclonedxTask
 
 plugins {
     id("foliumnotes.android.application")
@@ -28,8 +28,8 @@ android {
 }
 
 // Software bill of materials for the release (spec 11). release.yml attaches the file to the GitHub Release.
-tasks.named<CyclonedxDirectTask>("cyclonedxBom") {
-    includeConfigs.set(listOf("releaseRuntimeClasspath"))
+// The plugin's task type depends on the module, so the shared base type is used. Only the output location is set here.
+tasks.named<BaseCyclonedxTask>("cyclonedxBom") {
     jsonOutput.set(layout.buildDirectory.file("sbom/FoliumNotes.sbom.json"))
 }
 
