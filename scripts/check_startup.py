@@ -3,8 +3,8 @@
 
 usage: check_startup.py <folder with macrobenchmark JSON> [budget_ms]
 
-The budget defaults to 1500 ms. The median of timeToInitialDisplayMs is read from every StartupBenchmark JSON
-file found under the folder, so the check does not depend on the exact file layout.
+The budget defaults to 1500 ms. The median of timeToInitialDisplayMs is read from every benchmarkData JSON file
+found under the folder, so the check does not depend on the exact file layout.
 """
 import json
 import pathlib
@@ -34,7 +34,8 @@ def main() -> int:
         return 2
     folder = pathlib.Path(sys.argv[1])
     budget = float(sys.argv[2]) if len(sys.argv) > 2 else DEFAULT_BUDGET_MS
-    files = [p for p in folder.rglob("*.json") if "StartupBenchmark" in p.name]
+    # The library writes <module package>-benchmarkData.json, so the class name is not in the file name.
+    files = [p for p in folder.rglob("*.json") if "benchmarkData" in p.name or "StartupBenchmark" in p.name]
     if not files:
         print(f"::error::No StartupBenchmark JSON found under {folder}.")
         return 1
