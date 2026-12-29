@@ -65,6 +65,7 @@ internal data class SettingsActions(
     val onCentimetres: (Boolean) -> Unit,
     val onExportAll: () -> Unit,
     val onReportProblem: () -> Unit = {},
+    val onSuggestion: () -> Unit = {},
     val onCheckUpdate: () -> Unit,
     val onSource: () -> Unit,
     val onLicenses: () -> Unit,
@@ -79,6 +80,7 @@ internal data class SettingsActions(
 public fun SettingsScreen(
     onBack: () -> Unit,
     onReportProblem: () -> Unit = {},
+    onSuggestion: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -134,7 +136,7 @@ public fun SettingsScreen(
                     onBack = onBack,
                     onLicenses = { licensesOpen = true },
                     onExportAll = { exportLauncher.launch(EXPORT_FILE_NAME) },
-                    onReportProblem = onReportProblem,
+                    feedback = FeedbackRoutes(onReportProblem, onSuggestion),
                 ),
         )
     }
@@ -153,7 +155,7 @@ private fun settingsActions(
     onBack: () -> Unit,
     onLicenses: () -> Unit,
     onExportAll: () -> Unit,
-    onReportProblem: () -> Unit,
+    feedback: FeedbackRoutes,
 ): SettingsActions =
     SettingsActions(
         onTheme = { mode -> viewModel.update { it.copy(theme = mode) } },
@@ -163,7 +165,8 @@ private fun settingsActions(
         onFinger = { on -> viewModel.update { it.copy(fingerDrawing = on) } },
         onCentimetres = { on -> viewModel.update { it.copy(rulerCentimetres = on) } },
         onExportAll = onExportAll,
-        onReportProblem = onReportProblem,
+        onReportProblem = feedback.onReportProblem,
+        onSuggestion = feedback.onSuggestion,
         onCheckUpdate = viewModel::checkForUpdate,
         onSource = { openUrl(context, SOURCE_URL) },
         onLicenses = onLicenses,
@@ -202,7 +205,7 @@ internal fun SettingsContent(
             AppearanceSection(settings.theme, actions.onTheme)
             DrawingSection(settings, actions)
             DataSection(actions.onExportAll)
-            FeedbackSection(actions.onReportProblem)
+            FeedbackSection(actions.onReportProblem, actions.onSuggestion)
             AboutSection(info, update, actions)
             Spacer(Modifier.height(24.dp))
         }

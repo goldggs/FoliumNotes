@@ -14,6 +14,28 @@ Phase 6 fix history on this branch: `07ac155` (feature), `2c53fb8` (annotation t
 - Phase 6 (update check and verified install): done on `phase/06-update` (PR #25), CI green on `be5d901`. Merge follows this update.
 - Phases 7 to 7b: not started.
 
+## Phase 7b status
+
+- Suggestion composer in `feature/feedback`: category (Missing feature, Tune something, Other), title (required, 100), description (required, 2000), prompt "What would you like to change or add?", diagnostics with the spec defaults. Reachable from Settings "Send a suggestion" and from the report composer ("Send a suggestion instead").
+- Preview shows the exact text and the line "This suggestion will be posted publicly in the FoliumNotes Ideas discussions on GitHub." Nothing is sent before "Send suggestion".
+- Sending while `SUGGESTIONS_ENDPOINT` is empty shows "Suggestions are not available in this build." and sends nothing. The endpoint stays a placeholder until the owner deploys the relay.
+- `suggestions-relay/`: Worker with validation, 5 per hour per hashed client key in its own KV namespace, GraphQL `createDiscussion` in Ideas, fixed template with collapsed diagnostics, 503 while owner IDs are placeholders, mocked tests (Node 22 in CI).
+- Tests: `SuggestionTextTest` (defaults, required fields, redaction, exact text, JSON body) and relay tests (22 cases).
+- CI: run 52596148390 on `dfef302` is green on all four jobs (build, lint, unit tests, relay typecheck and tests, instrumented tests, signing dry run). PR #27.
+
+Owner steps (not blocking; listed in `suggestions-relay/README.md`):
+- Enable Discussions on `ianthella/FoliumNotes` (currently disabled, so nothing can post yet).
+- Check the Ideas category exists.
+- Create a fine-grained token with Discussions read and write only, and set it as `GITHUB_TOKEN`.
+- Create the suggestions KV namespace and paste its ID into `suggestions-relay/wrangler.toml`.
+- Set a new `CLIENT_SALT`.
+- Paste the Ideas category ID into `IDEAS_CATEGORY_ID`.
+- Deploy the Worker, then set `SUGGESTIONS_ENDPOINT` in a release.
+
+Phase 7b gaps (not blocking):
+- No instrumented UI test for the suggestion send path. Logic is covered by unit tests only.
+- The relay is not deployed, so the app's suggestion send cannot succeed in a real build yet.
+
 ## Phase 7 status
 
 - Bug report composer in `feature/feedback`: title (required, 100), category, description (optional, 2000), diagnostics checkboxes with the spec defaults. Preview shows the exact text and the line "This report will be posted publicly on GitHub." Title and description are editable in the preview. Nothing is sent before "Send report".

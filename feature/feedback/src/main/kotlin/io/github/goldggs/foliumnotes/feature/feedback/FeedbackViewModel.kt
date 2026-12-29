@@ -3,6 +3,7 @@ package io.github.goldggs.foliumnotes.feature.feedback
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.goldggs.foliumnotes.core.common.Endpoints
 import io.github.goldggs.foliumnotes.core.data.CrashTraceStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -139,7 +140,7 @@ public class FeedbackViewModel
             crashIncluded = ReportItem.CRASH_TRACE in current.selected && ReportItem.CRASH_TRACE in values
             mutable.value = current.copy(sending = true)
             viewModelScope.launch {
-                val outcome = transport.post(ReportText.toJson(report).toString())
+                val outcome = transport.post(Endpoints.BUG_REPORT_ENDPOINT, ReportText.toJson(report).toString())
                 val base = mutable.value.copy(sending = false, step = FeedbackStep.RESULT)
                 mutable.value =
                     when (outcome) {

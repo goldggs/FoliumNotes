@@ -32,6 +32,7 @@ public fun FeedbackScreen(
     crashReview: Boolean,
     onBack: () -> Unit,
     onSent: () -> Unit,
+    onSuggest: () -> Unit,
     viewModel: FeedbackViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsState()
@@ -59,7 +60,7 @@ public fun FeedbackScreen(
         val body = Modifier.padding(padding).fillMaxSize()
         when {
             state.loading -> Box(body) { Text(stringResource(R.string.report_loading), Modifier.padding(16.dp)) }
-            state.step == FeedbackStep.COMPOSE -> ComposeContent(state, viewModel, body)
+            state.step == FeedbackStep.COMPOSE -> ComposeContent(state, viewModel, body, onSuggest)
             state.step == FeedbackStep.PREVIEW -> PreviewContent(state, viewModel, body)
             else -> ResultContent(state, onDone = onBack, modifier = body)
         }

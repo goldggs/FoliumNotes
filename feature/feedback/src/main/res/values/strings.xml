@@ -24,7 +24,22 @@
     <string name="report_done">Done</string>
     <string name="report_problem_title_missing">Enter a title.</string>
     <string name="report_problem_title_too_long">The title must be 100 characters or fewer.</string>
+    <string name="report_problem_description_missing">Enter a description.</string>
+    <string name="report_problem_category_missing">Choose a category.</string>
     <string name="report_problem_description_too_long">The description must be 2000 characters or fewer.</string>
+
+    <string name="suggest_title">Send a suggestion</string>
+    <string name="suggest_prompt">What would you like to change or add?</string>
+    <string name="suggest_switch">Send a suggestion instead</string>
+    <string name="suggest_preview">Preview suggestion</string>
+    <string name="suggest_public">This suggestion will be posted publicly in the FoliumNotes Ideas discussions on GitHub.</string>
+    <string name="suggest_send">Send suggestion</string>
+    <string name="suggest_sent">Suggestion sent. Thank you.</string>
+    <string name="suggest_unavailable">Suggestions are not available in this build.</string>
+    <string name="suggest_category_missing">Missing feature</string>
+    <string name="suggest_category_tune">Tune something</string>
+    <string name="suggest_diag_screen">Screen you were on</string>
+    <string name="suggest_diag_pen_tool">Pen or tool settings</string>
 
     <string name="category_drawing">Drawing</string>
     <string name="category_pdf">PDF</string>

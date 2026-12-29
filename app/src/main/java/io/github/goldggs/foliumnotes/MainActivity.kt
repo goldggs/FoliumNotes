@@ -18,6 +18,7 @@ import io.github.goldggs.foliumnotes.core.designsystem.FoliumTheme
 import io.github.goldggs.foliumnotes.feature.editor.EditorScreen
 import io.github.goldggs.foliumnotes.feature.feedback.FeedbackScreen
 import io.github.goldggs.foliumnotes.feature.feedback.ReportContext
+import io.github.goldggs.foliumnotes.feature.feedback.SuggestionScreen
 import io.github.goldggs.foliumnotes.feature.library.LibraryScreen
 import io.github.goldggs.foliumnotes.feature.settings.CrashNotice
 import io.github.goldggs.foliumnotes.feature.settings.SettingsScreen
@@ -46,18 +47,25 @@ class MainActivity : ComponentActivity() {
                 val noteId = openedNoteId
                 val from = reportFrom
                 when {
+                    from == SUGGEST_FROM_SETTINGS || from == SUGGEST_FROM_REPORT ->
+                        SuggestionScreen(
+                            report = reportContext(from, settings.defaultPen.name),
+                            onBack = { reportFrom = if (from == SUGGEST_FROM_REPORT) REPORT_FROM_SETTINGS else null },
+                        )
                     from != null ->
                         FeedbackScreen(
                             report = reportContext(from, settings.defaultPen.name),
                             crashReview = from == REPORT_FROM_CRASH,
                             onBack = { reportFrom = null },
                             onSent = { crashNoticeDone = true },
+                            onSuggest = { reportFrom = SUGGEST_FROM_REPORT },
                         )
                     noteId != null -> EditorScreen(noteId = noteId, onBack = { openedNoteId = null })
                     settingsOpen ->
                         SettingsScreen(
                             onBack = { settingsOpen = false },
                             onReportProblem = { reportFrom = REPORT_FROM_SETTINGS },
+                            onSuggestion = { reportFrom = SUGGEST_FROM_SETTINGS },
                         )
                     else ->
                         LibraryScreen(
@@ -76,17 +84,26 @@ class MainActivity : ComponentActivity() {
 
 private const val REPORT_FROM_SETTINGS = "settings"
 private const val REPORT_FROM_CRASH = "crash"
+private const val SUGGEST_FROM_SETTINGS = "suggest-settings"
+private const val SUGGEST_FROM_REPORT = "suggest-report"
 
-/** What the report composer knows about where it was opened from. The pen is the default pen from Settings. */
+/**
+ * What the composers know about where they were opened from. The trigger names the screen the user was on. The pen
+ * is the default pen from Settings.
+ */
 private fun reportContext(
     from: String,
     defaultPen: String,
-): ReportContext =
-    if (from == REPORT_FROM_CRASH) {
-        ReportContext(trigger = "Crash notice > Review report", pen = defaultPen)
-    } else {
-        ReportContext(trigger = "Settings > Report a problem", pen = defaultPen)
-    }
+): ReportContext {
+    val trigger =
+        when (from) {
+            REPORT_FROM_CRASH -> "Crash notice > Review report"
+            SUGGEST_FROM_SETTINGS -> "Settings > Send a suggestion"
+            SUGGEST_FROM_REPORT -> "Report a problem > Send a suggestion"
+            else -> "Settings > Report a problem"
+        }
+    return ReportContext(trigger = trigger, pen = defaultPen)
+}
 
 /** Whether the dark scheme is used. [ThemeMode.SYSTEM] follows the device. */
 @Composable

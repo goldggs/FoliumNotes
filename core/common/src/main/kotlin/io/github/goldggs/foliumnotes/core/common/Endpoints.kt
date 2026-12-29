@@ -1,12 +1,18 @@
 package io.github.goldggs.foliumnotes.core.common
 
 /**
- * The only two network endpoints in v1 (spec sections 8 and 9).
+ * The network endpoints of the app (spec sections 8, 9, and 10b).
  * Keep these the only place the hosts are written in code.
  */
 public object Endpoints {
     /** Bug report relay. Accepts POST to the root path. */
     public const val BUG_REPORT_ENDPOINT: String = "https://foliumnotes-relay.goldlol745.workers.dev/"
+
+    /**
+     * Suggestions Worker (Phase 7b). Empty until the owner deploys the Worker and sets the real address. While it is
+     * empty, sending a suggestion shows "Suggestions are not available in this build." The entry point stays visible.
+     */
+    public const val SUGGESTIONS_ENDPOINT: String = ""
 
     /** Latest release metadata for the update check. */
     public const val UPDATE_VERSION_URL: String =

@@ -8,5 +8,5 @@ binding = "RATE_LIMIT"
 id = "bbafcf588f554b68a422b1aada85e1e7"
 
 # Secrets (set with `wrangler secret put`, never committed):
-#   GITHUB_TOKEN   fine-grained PAT, Issues read and write on goldggs/FoliumNotes only
+#   GITHUB_TOKEN   fine-grained PAT, Issues read and write on ianthella/FoliumNotes only
 #   CLIENT_SALT    random string used to hash client IP addresses before counting
