@@ -52,6 +52,11 @@ class PdfNoteTest {
         compose.onNodeWithText(context.getString(EditorR.string.page_label, 1, 200)).assertIsDisplayed()
         compose.onAllNodesWithContentDescription(text(EditorR.string.action_add_page)).assertCountEquals(0)
 
+        compose.onNodeWithContentDescription(text(EditorR.string.action_next_page)).performClick()
+        compose.onNodeWithText(context.getString(EditorR.string.page_label, 2, 200)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(text(EditorR.string.action_previous_page)).performClick()
+        compose.onNodeWithText(context.getString(EditorR.string.page_label, 1, 200)).assertIsDisplayed()
+
         val pens =
             listOf(
                 EditorR.string.pen_ballpoint,
@@ -85,6 +90,8 @@ class PdfNoteTest {
         assertThat(compose.canvasState()).contains("selection")
         compose.onNodeWithText(text(EditorR.string.action_delete)).performClick()
         assertThat(inkCountText()).isNotEqualTo(beforeLasso)
+
+        drawWithRuler()
         val inkBeforeRestart = inkCountText()
 
         compose.onNodeWithContentDescription(text(EditorR.string.action_more)).performClick()
@@ -101,6 +108,17 @@ class PdfNoteTest {
 
         val copy = File(context.filesDir, "library/notes/${note.id.value}/pdf/source.pdf")
         assertThat(copy.readBytes()).isEqualTo(fixtureBytes("pages200.pdf"))
+    }
+
+    /** Shows the ruler on the PDF page and draws a stroke with the ballpoint, which must add ink. */
+    private fun drawWithRuler() {
+        compose.onNodeWithText(text(EditorR.string.tool_ruler)).performScrollTo().performClick()
+        compose.onNodeWithText(text(EditorR.string.ruler_show)).performScrollTo().performClick()
+        compose.onNodeWithText(text(EditorR.string.ruler_hide)).assertIsDisplayed()
+        compose.onNodeWithText(text(EditorR.string.pen_ballpoint)).performScrollTo().performClick()
+        val before = inkCountText()
+        compose.mouseStroke(from = Offset(100f, 300f), to = Offset(300f, 300f))
+        assertThat(inkCountText()).isNotEqualTo(before)
     }
 
     private fun inkCountText(): String =
