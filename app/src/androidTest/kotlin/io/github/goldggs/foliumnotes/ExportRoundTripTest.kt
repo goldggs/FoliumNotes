@@ -8,6 +8,7 @@ import com.google.common.truth.Truth.assertThat
 import dagger.hilt.android.EntryPointAccessors
 import io.github.goldggs.foliumnotes.core.common.Outcome
 import io.github.goldggs.foliumnotes.core.data.LibraryRepository
+import io.github.goldggs.foliumnotes.core.model.NodeId
 import io.github.goldggs.foliumnotes.core.storage.RestoreResult
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -28,8 +29,16 @@ class ExportRoundTripTest {
             .libraryRepository()
     private val workDir = File(context.cacheDir, "export-${UUID.randomUUID().toString().take(8)}")
 
+    /** Items this test adds to the shared app library. They are removed afterwards so other tests see the same list. */
+    private var imported: NodeId? = null
+    private var restored: NodeId? = null
+
     @After
     fun tearDown() {
+        runBlocking {
+            restored?.let { repository.deleteFolder(it) }
+            imported?.let { repository.deleteNote(it) }
+        }
         workDir.deleteRecursively()
     }
 
@@ -38,12 +47,13 @@ class ExportRoundTripTest {
         runBlocking {
             workDir.mkdirs()
             val fixture = copyFixture("pages200.pdf", File(workDir, "input"))
-            val imported = (repository.importPdf(null, Uri.fromFile(fixture)) as Outcome.Success).value
-            val originalPdf = libraryFile("notes/${imported.id.value}/pdf/source.pdf").readBytes()
+            val original = (repository.importPdf(null, Uri.fromFile(fixture)) as Outcome.Success).value
+            imported = original.id
+            val originalPdf = libraryFile("notes/${original.id.value}/pdf/source.pdf").readBytes()
             assertThat(originalPdf).isEqualTo(fixture.readBytes())
 
             val pdfOut = File(workDir, "exported.pdf")
-            val exported = repository.exportPdf(imported.id, Uri.fromFile(pdfOut))
+            val exported = repository.exportPdf(original.id, Uri.fromFile(pdfOut))
             assertThat(exported).isInstanceOf(Outcome.Success::class.java)
             assertThat(pdfOut.readBytes().copyOf(5).decodeToString()).isEqualTo("%PDF-")
             assertThat(pageCount(pdfOut)).isEqualTo(PAGE_COUNT)
@@ -51,14 +61,15 @@ class ExportRoundTripTest {
             val backup = File(workDir, "library.fnbackup")
             assertThat(repository.exportBackup(null, Uri.fromFile(backup), "test"))
                 .isInstanceOf(Outcome.Success::class.java)
-            assertThat(repository.deleteNote(imported.id)).isInstanceOf(Outcome.Success::class.java)
+            assertThat(repository.deleteNote(original.id)).isInstanceOf(Outcome.Success::class.java)
 
-            val restored = repository.restoreBackup(Uri.fromFile(backup), null)
-            assertThat(restored).isInstanceOf(RestoreResult.Restored::class.java)
-            val folder = (restored as RestoreResult.Restored).folder
+            val result = repository.restoreBackup(Uri.fromFile(backup), null)
+            assertThat(result).isInstanceOf(RestoreResult.Restored::class.java)
+            val folder = (result as RestoreResult.Restored).folder
+            restored = folder
             val contents = (repository.contents(folder) as Outcome.Success).value
-            val copy = contents.notes.single { it.title == imported.title }
-            assertThat(copy.id).isNotEqualTo(imported.id)
+            val copy = contents.notes.single { it.title == original.title }
+            assertThat(copy.id).isNotEqualTo(original.id)
 
             val restoredPdf = libraryFile("notes/${copy.id.value}/pdf/source.pdf").readBytes()
             assertThat(restoredPdf).isEqualTo(originalPdf)
