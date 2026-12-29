@@ -38,12 +38,17 @@ internal object LibraryLayout {
         val folders = known.objectsOf(Kind.FOLDER)
         val notes = known.objectsOf(Kind.NOTE)
         val assetOwners = known.filter { it.kind == Kind.ASSET }.map { it.id }
-        val valid =
-            assetOwners.all { it in notes } &&
-                notes.values.all { note -> note.optionalString("folderId")?.let { it in folders } ?: true } &&
-                acyclic(folders)
+        val references = referencesExist(notes, "folderId", folders) && referencesExist(folders, "parentId", folders)
+        val valid = assetOwners.all { it in notes } && references && acyclic(folders)
         return if (valid) Layout(folders, notes) else null
     }
+
+    /** True when every item's [key] is null or names a folder in the archive. */
+    private fun referencesExist(
+        items: Map<String, JsonObject>,
+        key: String,
+        folders: Map<String, JsonObject>,
+    ): Boolean = items.values.all { item -> item.optionalString(key)?.let { it in folders } ?: true }
 
     private fun List<Record>.objectsOf(kind: Kind): Map<String, JsonObject> =
         filter { it.kind == kind }.mapNotNull { record -> record.obj?.let { record.id to it } }.toMap()

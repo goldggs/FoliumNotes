@@ -71,6 +71,32 @@ internal object InkPainter {
     }
 }
 
+/** Quality of the PNG encoder. PNG is lossless, so this only sets the compression effort. */
+internal const val PNG_QUALITY: Int = 100
+
+/** The file name of page [number] (from 1) of a note whose file-safe title is [title]. */
+internal fun pngFileName(
+    title: String,
+    number: Int,
+): String = "$title-$number.png"
+
+/**
+ * Renders [page] as a PNG and writes it to the stream that [open] returns for [name]. The stream is closed. The
+ * bitmap is recycled whether or not the write succeeds. Tests pass an in-memory [open]; the app passes a folder writer.
+ */
+internal fun writePngPage(
+    page: ExportedPage,
+    name: String,
+    open: (String) -> OutputStream,
+) {
+    val bitmap = NoteWriter.renderPng(page)
+    try {
+        open(name).use { bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, it) }
+    } finally {
+        bitmap.recycle()
+    }
+}
+
 /** Draws pages and writes them as PDF or PNG. */
 internal object NoteWriter {
     const val PDF_WIDTH: Int = 595

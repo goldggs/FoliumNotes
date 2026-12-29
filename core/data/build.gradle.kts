@@ -18,4 +18,5 @@ dependencies {
     implementation(project(":core:pdf"))
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.core.ktx)
+    androidTestImplementation(libs.truth)
 }

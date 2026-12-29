@@ -38,6 +38,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.io.OutputStream
 import java.time.Instant
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -329,20 +330,22 @@ public class FileLibraryRepository private constructor(
             val parent = DocumentsContract.buildDocumentUriUsingTree(folder, treeId)
             var written = 0
             forEachExportPage(noteId) { page ->
-                val bitmap = NoteWriter.renderPng(page)
-                try {
-                    val name = "$title-${written + 1}.png"
-                    val target = DocumentsContract.createDocument(resolver, parent, "image/png", name)
-                        ?: throw ExportFailure(FailureReason.UNKNOWN)
-                    val out = resolver.openOutputStream(target) ?: throw ExportFailure(FailureReason.DENIED)
-                    out.use { bitmap.compress(Bitmap.CompressFormat.PNG, PNG_QUALITY, it) }
-                    written++
-                } finally {
-                    bitmap.recycle()
-                }
+                writePngPage(page, pngFileName(title, written + 1)) { name -> createPngFile(parent, name) }
+                written++
             }
             written
         }
+
+    /** Creates a PNG file named [name] in the folder [parent] and opens it for writing. */
+    private fun createPngFile(
+        parent: Uri,
+        name: String,
+    ): OutputStream {
+        val target =
+            DocumentsContract.createDocument(resolver, parent, "image/png", name)
+                ?: throw ExportFailure(FailureReason.UNKNOWN)
+        return resolver.openOutputStream(target) ?: throw ExportFailure(FailureReason.DENIED)
+    }
 
     /** Visits every page of [noteId] in order. Throws [ExportFailure] on the first page that cannot be read. */
     private suspend fun forEachExportPage(
@@ -419,5 +422,4 @@ private fun fileSafeTitle(title: String): String =
 private fun isNoSpace(error: IOException): Boolean =
     error.message?.contains("No space left", ignoreCase = true) == true
 
-private const val PNG_QUALITY = 100
 private const val MAX_TITLE_CHARS = 60

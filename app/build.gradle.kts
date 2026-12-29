@@ -28,6 +28,7 @@ dependencies {
     androidTestImplementation(project(":core:data"))
     androidTestImplementation(project(":core:pdf"))
     androidTestImplementation(libs.truth)
+    androidTestImplementation(libs.androidx.espresso.intents)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(libs.androidx.compose.ui.test.manifest)

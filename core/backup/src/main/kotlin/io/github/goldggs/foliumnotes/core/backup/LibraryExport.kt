@@ -1,6 +1,7 @@
 package io.github.goldggs.foliumnotes.core.backup
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import java.io.File
@@ -11,7 +12,8 @@ public object LibraryExport {
 
     /**
      * Collects the subtree below [folderId] from the library at [root]. A null [folderId] collects the whole library.
-     * Unreadable folder or note JSON is skipped, as the library itself skips it.
+     * Unreadable folder or note JSON is skipped, as the library itself skips it. The root of a subtree is written with
+     * no parent, because its parent is not in the archive. The import places it under a new wrapper folder.
      */
     public fun collect(
         root: File,
@@ -21,7 +23,18 @@ public object LibraryExport {
         val files = sortedMapOf<String, ByteArray>()
         folderIds.forEach { addTree(root, "folders/$it", files) }
         notesIn(root, folderId, folderIds).forEach { addTree(root, "notes/$it", files) }
+        if (folderId != null) detachRoot(folderId, files)
         return files
+    }
+
+    private fun detachRoot(
+        folderId: String,
+        files: MutableMap<String, ByteArray>,
+    ) {
+        val path = "folders/$folderId/folder.json"
+        val text = files[path]?.toString(Charsets.UTF_8) ?: return
+        val obj = runCatching { json.parseToJsonElement(text).jsonObject }.getOrNull() ?: return
+        files[path] = JsonObject(obj + ("parentId" to JsonNull)).toString().toByteArray(Charsets.UTF_8)
     }
 
     private fun addTree(

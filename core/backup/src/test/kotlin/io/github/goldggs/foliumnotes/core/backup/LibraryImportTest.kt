@@ -2,6 +2,7 @@ package io.github.goldggs.foliumnotes.core.backup
 
 import com.google.common.truth.Truth.assertThat
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Rule
@@ -83,6 +84,11 @@ class LibraryImportTest {
         folder: String,
     ): ByteArray =
         """{"version":1,"id":"$id","folderId":"$folder","title":"x","kind":"HANDWRITTEN","created":1,"modified":1}"""
+            .toByteArray()
+
+    /** A note at the top level of the library, with no folder. */
+    private fun looseNote(id: String): ByteArray =
+        """{"version":1,"id":"$id","folderId":null,"title":"x","kind":"HANDWRITTEN","created":1,"modified":1}"""
             .toByteArray()
 
     private fun json(bytes: ByteArray) = Json.parseToJsonElement(bytes.toString(Charsets.UTF_8)).jsonObject
@@ -237,5 +243,110 @@ class LibraryImportTest {
                 "folders/A/folder.json" to folder("A", null, version = 2),
             )
         assertThat(refused(files)).isEqualTo(BackupProblem.NOT_A_LIBRARY)
+    }
+
+    @Test
+    fun aSubtreeExportStandsAloneAndImportsUnderTheWrapper() {
+        val files = LibraryExport.collect(library(), "F2")
+        assertThat(files.keys).containsExactly(
+            "folders/F2/folder.json",
+            "notes/N1/note.json",
+            "notes/N1/pages/1.json",
+            "notes/N1/ink/1.bin",
+        )
+        assertThat(json(files.getValue("folders/F2/folder.json"))["parentId"]).isEqualTo(JsonNull)
+
+        val ready = LibraryImport.planImport(files, "Sub only", null, 1, counterIds()) as ImportPlan.Ready
+        val folders = ready.files.filterKeys { it.endsWith("/folder.json") }.mapValues { json(it.value) }
+        val sub = folders.values.single { it["name"]!!.jsonPrimitive.content == "Sub" }
+        assertThat(folders.keys).containsExactly(
+            "folders/${sub["id"]!!.jsonPrimitive.content}/folder.json",
+            "folders/${ready.wrapperId}/folder.json",
+        )
+        assertThat(sub["parentId"]!!.jsonPrimitive.content).isEqualTo(ready.wrapperId)
+        val cells = ready.files.filterKeys { it.endsWith("/note.json") }.values.single().let { json(it) }
+        assertThat(cells["folderId"]!!.jsonPrimitive.content).isEqualTo(sub["id"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun everyReferenceInAnImportPointsAtAnItemOfTheImport() {
+        val ready =
+            LibraryImport.planImport(LibraryExport.collect(library(), null), "All", "TARGET", 1, counterIds())
+                as ImportPlan.Ready
+        val folderIds =
+            ready.files.filterKeys { it.endsWith("/folder.json") }.values.map {
+                json(it)["id"]!!.jsonPrimitive.content
+            }.toSet()
+        for ((path, bytes) in ready.files) {
+            val obj = json(bytes)
+            if (path.endsWith("/folder.json")) {
+                val parent = obj["parentId"]?.takeUnless { it is JsonNull }?.jsonPrimitive?.content
+                assertThat(parent == null || parent in folderIds).isTrue()
+            }
+            if (path.endsWith("/note.json")) {
+                assertThat(obj["folderId"]!!.jsonPrimitive.content in folderIds).isTrue()
+            }
+        }
+        // The old IDs from the source library appear nowhere in the import.
+        val text = ready.files.values.joinToString("\n") { it.toString(Charsets.UTF_8) }
+        for (old in listOf("F1", "F2", "F3", "N1", "N2", "N3")) {
+            assertThat(text).doesNotContain("\"$old\"")
+        }
+    }
+
+    @Test
+    fun aFolderWhoseParentIsNotInTheArchiveIsRefused() {
+        val files = mapOf("folders/A/folder.json" to folder("A", "GONE"))
+        assertThat(refused(files)).isEqualTo(BackupProblem.NOT_A_LIBRARY)
+    }
+
+    @Test
+    fun aNoteWhoseJsonCannotBeReadIsRefused() {
+        val files = LibraryExport.collect(library(), null) + mapOf("notes/N2/note.json" to "{not json".toByteArray())
+        assertThat(refused(files)).isEqualTo(BackupProblem.NOT_A_LIBRARY)
+    }
+
+    @Test
+    fun aFolderWithoutAVersionIsRefused() {
+        val text = """{"id":"A","parentId":null,"name":"n","created":1,"modified":1}"""
+        assertThat(refused(mapOf("folders/A/folder.json" to text.toByteArray()))).isEqualTo(BackupProblem.NOT_A_LIBRARY)
+    }
+
+    @Test
+    fun aFolderIdWithUnsafeCharactersIsRefused() {
+        assertThat(refused(mapOf("folders/bad.id/folder.json" to folder("bad.id", null))))
+            .isEqualTo(BackupProblem.NOT_A_LIBRARY)
+    }
+
+    @Test
+    fun anInkFileWithAnUnknownNameIsRefused() {
+        val files =
+            mapOf(
+                "notes/N2/note.json" to looseNote("N2"),
+                "notes/N2/ink/x.bin" to inkBytes,
+            )
+        assertThat(refused(files)).isEqualTo(BackupProblem.NOT_A_LIBRARY)
+    }
+
+    @Test
+    fun aPageFileWithAnUnknownNameIsRefused() {
+        val files =
+            mapOf(
+                "notes/N2/note.json" to looseNote("N2"),
+                "notes/N2/pages/one.json" to """{"version":1}""".toByteArray(),
+            )
+        assertThat(refused(files)).isEqualTo(BackupProblem.NOT_A_LIBRARY)
+    }
+
+    @Test
+    fun aNewerNoteVersionIsRefused() {
+        val text =
+            """{"version":2,"id":"N2","folderId":null,"title":"x","kind":"HANDWRITTEN","created":1,"modified":1}"""
+        assertThat(refused(mapOf("notes/N2/note.json" to text.toByteArray()))).isEqualTo(BackupProblem.NOT_A_LIBRARY)
+    }
+
+    @Test
+    fun aFolderThatIsItsOwnParentIsRefused() {
+        assertThat(refused(mapOf("folders/A/folder.json" to folder("A", "A")))).isEqualTo(BackupProblem.NOT_A_LIBRARY)
     }
 }
