@@ -23,7 +23,6 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.common.truth.Truth.assertThat
-import io.github.goldggs.foliumnotes.core.common.Outcome
 import io.github.goldggs.foliumnotes.feature.editor.INK_CANVAS_TAG
 import org.junit.Rule
 import org.junit.Test
@@ -35,7 +34,10 @@ import io.github.goldggs.foliumnotes.feature.editor.R as EditorR
  * page, restart, and check that the ink is still there and the PDF file is unchanged.
  */
 class PdfNoteTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val pdf = ImportedPdfRule("pages200.pdf")
+
+    @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -44,9 +46,7 @@ class PdfNoteTest {
 
     @Test
     fun pdfPagesTakeAllToolsAndTheInkSurvivesARestart() {
-        val imported = importFixtureIntoAppLibrary(context, "pages200.pdf")
-        val note = (imported as Outcome.Success).value
-        compose.activityRule.scenario.recreate()
+        val note = pdf.note
         compose.openLibraryNote(note.title)
 
         compose.onNodeWithText(context.getString(EditorR.string.page_label, 1, 200)).assertIsDisplayed()

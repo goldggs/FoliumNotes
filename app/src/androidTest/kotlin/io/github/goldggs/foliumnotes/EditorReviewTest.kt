@@ -16,7 +16,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.common.truth.Truth.assertThat
-import io.github.goldggs.foliumnotes.core.common.Outcome
 import io.github.goldggs.foliumnotes.feature.editor.INK_CANVAS_TAG
 import org.junit.Rule
 import org.junit.Test
@@ -34,7 +33,10 @@ import io.github.goldggs.foliumnotes.feature.editor.R as EditorR
  * be compared with a reference. The files are published as a CI artifact.
  */
 class EditorReviewTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val pdf = ImportedPdfRule("pages200.pdf")
+
+    @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -57,9 +59,7 @@ class EditorReviewTest {
 
     @Test
     fun pensOnAPdfPageAreSavedForReview() {
-        val imported = importFixtureIntoAppLibrary(context, "pages200.pdf")
-        val note = (imported as Outcome.Success).value
-        compose.activityRule.scenario.recreate()
+        val note = pdf.note
         compose.openLibraryNote(note.title)
         drawSixPens()
         saveScreenshot("pens-pdf", compose.onNodeWithTag(INK_CANVAS_TAG).captureToImage())
