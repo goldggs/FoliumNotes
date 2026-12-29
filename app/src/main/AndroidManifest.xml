@@ -6,6 +6,9 @@
     <!-- Network is used only for the update check and the bug report (spec sections 8 and 9). -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Asked for only when the user accepts an update. Android still shows its own confirmation (spec 8). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <application
         android:name=".FoliumNotesApp"
         android:allowBackup="false"

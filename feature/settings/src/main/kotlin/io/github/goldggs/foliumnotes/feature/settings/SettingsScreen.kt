@@ -44,6 +44,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import io.github.goldggs.foliumnotes.core.data.AppSettings
 import io.github.goldggs.foliumnotes.core.data.ThemeMode
 import io.github.goldggs.foliumnotes.core.ink.PenType
+import io.github.goldggs.foliumnotes.core.update.UpdateState
 
 /** The version shown in About. Unknown values are shown as "Unknown". */
 private const val EXPORT_FILE_NAME = "FoliumNotes-all-data.fnbackup"
@@ -63,6 +64,7 @@ internal data class SettingsActions(
     val onFinger: (Boolean) -> Unit,
     val onCentimetres: (Boolean) -> Unit,
     val onExportAll: () -> Unit,
+    val onCheckUpdate: () -> Unit,
     val onSource: () -> Unit,
     val onLicenses: () -> Unit,
     val onBack: () -> Unit,
@@ -80,6 +82,7 @@ public fun SettingsScreen(
     val context = LocalContext.current
     val settings by viewModel.settings.collectAsState()
     val message by viewModel.message.collectAsState()
+    val update by viewModel.update.collectAsState()
     val snackbarHost = remember { SnackbarHostState() }
     val unknown = stringResource(R.string.unknown_value)
     val info = remember { appInfo(context, unknown) }
@@ -120,6 +123,7 @@ public fun SettingsScreen(
         SettingsContent(
             settings = settings,
             info = info,
+            update = update,
             snackbarHost = snackbarHost,
             actions =
                 settingsActions(
@@ -155,6 +159,7 @@ private fun settingsActions(
         onFinger = { on -> viewModel.update { it.copy(fingerDrawing = on) } },
         onCentimetres = { on -> viewModel.update { it.copy(rulerCentimetres = on) } },
         onExportAll = onExportAll,
+        onCheckUpdate = viewModel::checkForUpdate,
         onSource = { openUrl(context, SOURCE_URL) },
         onLicenses = onLicenses,
         onBack = onBack,
@@ -166,6 +171,7 @@ private fun settingsActions(
 internal fun SettingsContent(
     settings: AppSettings,
     info: AppInfo,
+    update: UpdateState,
     snackbarHost: SnackbarHostState,
     actions: SettingsActions,
 ) {
@@ -191,7 +197,7 @@ internal fun SettingsContent(
             AppearanceSection(settings.theme, actions.onTheme)
             DrawingSection(settings, actions)
             DataSection(actions.onExportAll)
-            AboutSection(info, actions)
+            AboutSection(info, update, actions)
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -259,12 +265,17 @@ private fun DataSection(onExportAll: () -> Unit) {
 @Composable
 private fun AboutSection(
     info: AppInfo,
+    update: UpdateState,
     actions: SettingsActions,
 ) {
     SectionHeader(stringResource(R.string.section_about))
     InfoRow(stringResource(R.string.about_version), info.versionName)
     InfoRow(stringResource(R.string.about_build), info.build)
     InfoRow(stringResource(R.string.about_license), stringResource(R.string.about_license_value))
+    TextButton(onClick = actions.onCheckUpdate, modifier = Modifier.padding(horizontal = 8.dp)) {
+        Text(stringResource(R.string.settings_check_update))
+    }
+    updateStatus(update)?.let { Text(it, modifier = Modifier.padding(horizontal = 16.dp)) }
     TextButton(onClick = actions.onSource, modifier = Modifier.padding(horizontal = 8.dp)) {
         Text(stringResource(R.string.about_source))
     }
@@ -272,6 +283,15 @@ private fun AboutSection(
         Text(stringResource(R.string.about_licenses))
     }
 }
+
+@Composable
+private fun updateStatus(update: UpdateState): String? =
+    when (update) {
+        UpdateState.Checking -> stringResource(R.string.settings_update_checking)
+        UpdateState.UpToDate -> stringResource(R.string.settings_update_latest)
+        is UpdateState.CheckFailed -> stringResource(R.string.settings_update_failed)
+        else -> null
+    }
 
 @Composable
 private fun penNames(): List<Pair<PenType, String>> =

@@ -10,9 +10,9 @@ public object Endpoints {
 
     /** Latest release metadata for the update check. */
     public const val UPDATE_VERSION_URL: String =
-        "https://github.com/goldggs/FoliumNotes/releases/latest/download/version.json"
+        "https://github.com/ianthella/FoliumNotes/releases/latest/download/version.json"
 
     /** Latest release APK for the update install. */
     public const val UPDATE_APK_URL: String =
-        "https://github.com/goldggs/FoliumNotes/releases/latest/download/FoliumNotes.apk"
+        "https://github.com/ianthella/FoliumNotes/releases/latest/download/FoliumNotes.apk"
 }
