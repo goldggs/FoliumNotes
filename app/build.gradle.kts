@@ -7,6 +7,16 @@ plugins {
     id("foliumnotes.testing")
     id("foliumnotes.quality")
     alias(libs.plugins.cyclonedx)
+    alias(libs.plugins.dependency.check)
+}
+
+// Fails the build on any high or critical vulnerability (CVSS 7.0 or higher) in the release runtime classpath.
+// NVD_API_KEY is optional. Without it the first NVD download is much slower.
+dependencyCheck {
+    failBuildOnCVSS = 7.0f
+    formats = listOf("HTML", "JSON")
+    scanConfigurations = listOf("releaseRuntimeClasspath")
+    System.getenv("NVD_API_KEY")?.takeIf { it.isNotBlank() }?.let { nvd.apiKey = it }
 }
 
 // SHA-256 of the release signing certificate, passed as -PreleaseCertSha256 by release.yml (spec 11).

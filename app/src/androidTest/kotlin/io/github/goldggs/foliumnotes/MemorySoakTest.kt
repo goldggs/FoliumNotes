@@ -13,6 +13,7 @@ import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.google.common.truth.Truth.assertThat
 import io.github.goldggs.foliumnotes.feature.editor.INK_CANVAS_TAG
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
