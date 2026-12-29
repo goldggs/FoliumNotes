@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">FoliumNotes</string>
+    <string name="signature_warning_title">This copy may not be official</string>
+    <string name="signature_warning_body">This copy of FoliumNotes is not signed with the official release certificate. Your notes are not changed. Updates offered by this copy cannot be checked against the official release.</string>
+    <string name="signature_warning_ok">OK</string>
 </resources>

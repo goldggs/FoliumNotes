@@ -21,6 +21,8 @@ turbine = "1.2.1"
 truth = "1.4.5"
 detekt = "1.23.8"
 ktlint = "12.1.2"
+cyclonedx = "3.6.1"
+dependency-check = "13.1.0"
 macrobenchmark = "1.4.0"
 testRunner = "1.7.0"
 annotation = "1.9.1"
@@ -89,3 +91,5 @@ hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlint" }
+cyclonedx = { id = "org.cyclonedx.bom", version.ref = "cyclonedx" }
+dependency-check = { id = "org.owasp.dependencycheck", version.ref = "dependency-check" }

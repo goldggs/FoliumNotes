@@ -70,6 +70,42 @@ while IFS= read -r component; do
       $ok || fail "Unexpected receiver: $component (spec 12)." ;;
   esac
 done <<< "$COMPONENTS"
+# Spec 11: only the launcher activity may be exported. File-open filters are not declared in v1.
+EXPORTED=$(python3 -c '
+import re, sys
+kind = name = None
+exported = {}
+backup = None
+for line in sys.stdin.read().splitlines():
+    match = re.search(r"E: (\w[\w-]*)\b", line)
+    if match:
+        kind, name = match.group(1), None
+        continue
+    if kind is None:
+        continue
+    if "android:name" in line and name is None:
+        found = re.search(r"=\"([^\"]+)\"", line)
+        name = found.group(1) if found else "?"
+    if kind in ("activity", "activity-alias", "service", "receiver", "provider") and "android:exported" in line:
+        exported[(kind, name)] = line.rstrip().endswith("=true")
+    if kind == "application" and "android:allowBackup" in line:
+        backup = line.rstrip().endswith("=false")
+for (k, n), is_exported in sorted(exported.items(), key=lambda kv: str(kv[0])):
+    if is_exported:
+        print("exported " + k + " " + str(n))
+print("allowBackup " + ("false" if backup is False else ("missing" if backup is None else "true")))
+' <<< "$TREE")
+echo "Exported components:"; echo "$EXPORTED" | sed 's/^/  /'
+while IFS= read -r line; do
+  case "$line" in
+    "exported activity .MainActivity"|"exported activity io.github.goldggs.foliumnotes.MainActivity") ;;
+    "allowBackup false") ;;
+    "") ;;
+    *) fail "Unexpected exported component or backup setting: $line (spec 11)." ;;
+  esac
+done <<< "$EXPORTED"
+echo "$EXPORTED" | grep -q "^allowBackup false$" || fail "android:allowBackup must be false (spec 11)."
+
 if echo "$TREE" | grep -q "android:debuggable(0x0101000f)=true"; then
   fail "Release APK is debuggable."
 fi

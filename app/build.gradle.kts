@@ -4,13 +4,33 @@ plugins {
     id("foliumnotes.hilt")
     id("foliumnotes.testing")
     id("foliumnotes.quality")
+    alias(libs.plugins.cyclonedx)
+}
+
+// SHA-256 of the release signing certificate, passed as -PreleaseCertSha256 by release.yml (spec 11).
+// Empty means no certificate is embedded, and the startup check then reports NotChecked.
+val releaseCertSha256: String = providers.gradleProperty("releaseCertSha256").orElse("").get().trim()
+require(releaseCertSha256.matches(Regex("[0-9A-Fa-f:]*"))) {
+    "releaseCertSha256 may contain only hex digits and colons"
 }
 
 android {
     namespace = "io.github.goldggs.foliumnotes"
     buildFeatures {
         compose = true
+        buildConfig = true
     }
+    defaultConfig {
+        buildConfigField("String", "RELEASE_CERT_SHA256", "\"$releaseCertSha256\"")
+    }
+}
+
+// Software bill of materials for the release (spec 11). release.yml attaches the file to the GitHub Release.
+cyclonedxBom {
+    includeConfigs = listOf("releaseRuntimeClasspath")
+    outputFormat = "json"
+    outputName = "FoliumNotes.sbom"
+    destination = layout.buildDirectory.dir("sbom").get().asFile
 }
 
 dependencies {
@@ -18,6 +38,7 @@ dependencies {
     implementation(project(":core:data"))
     implementation(project(":core:designsystem"))
     implementation(project(":core:navigation"))
+    implementation(project(":core:update"))
     implementation(project(":feature:library"))
     implementation(project(":feature:editor"))
     implementation(project(":feature:feedback"))
