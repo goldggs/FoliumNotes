@@ -11,7 +11,7 @@ import org.junit.runners.model.Statement
  * survives an activity recreate, so an import made after launch would never show in the library. Rules run in order,
  * so this rule must have a lower order than the Compose rule.
  */
-internal class ImportedPdfRule(
+class ImportedPdfRule(
     private val fixtureName: String,
 ) : TestRule {
     lateinit var note: Note
