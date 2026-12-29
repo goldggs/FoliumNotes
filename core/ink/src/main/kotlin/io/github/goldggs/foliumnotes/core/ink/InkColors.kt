@@ -1,6 +1,6 @@
 @file:Suppress("MagicNumber") // Colour values are fixed palette entries, not logic.
 
-package io.github.goldggs.foliumnotes.feature.editor
+package io.github.goldggs.foliumnotes.core.ink
 
 /** The ink palette (ARGB). Each stroke stores its own colour, so changing the palette never recolours old ink. */
 public object InkColors {

@@ -5,6 +5,7 @@ import io.github.goldggs.foliumnotes.core.common.FailureReason
 import io.github.goldggs.foliumnotes.core.common.Outcome
 import io.github.goldggs.foliumnotes.core.data.LibraryRepository
 import io.github.goldggs.foliumnotes.core.data.PageRepository
+import io.github.goldggs.foliumnotes.core.ink.InkColors
 import io.github.goldggs.foliumnotes.core.ink.InkPage
 import io.github.goldggs.foliumnotes.core.ink.InkPoint
 import io.github.goldggs.foliumnotes.core.ink.InkStroke
@@ -161,7 +162,7 @@ class EditorViewModelTest {
     private fun openEditor(store: FakePages): EditorViewModel {
         val repository = mockk<LibraryRepository>()
         coEvery { repository.note(any()) } returns Outcome.Success(note)
-        return EditorViewModel(repository, store).also { it.load(note.id) }
+        return EditorViewModel(repository, store, FakeAppSettingsStore()).also { it.load(note.id) }
     }
 
     private fun EditorViewModel.ready(): EditorUiState.Ready = ui.value as EditorUiState.Ready

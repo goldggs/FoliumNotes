@@ -93,6 +93,7 @@ import io.github.goldggs.foliumnotes.core.model.ViewMode
 public fun LibraryScreen(
     viewModel: LibraryViewModel = hiltViewModel(),
     onOpenNote: (NodeId) -> Unit,
+    onOpenSettings: () -> Unit = {},
 ) {
     val state by viewModel.ui.collectAsStateWithLifecycle()
     val snackbarHost = remember { SnackbarHostState() }
@@ -125,7 +126,7 @@ public fun LibraryScreen(
     }
 
     Scaffold(
-        topBar = { LibraryTopBar(state, viewModel, files.requestRestore) },
+        topBar = { LibraryTopBar(state, viewModel, files.requestRestore, onOpenSettings) },
         bottomBar = {
             if (state.screen !is LibraryState.Loading) {
                 BottomActions(
@@ -172,6 +173,7 @@ private fun LibraryTopBar(
     state: LibraryUiState,
     viewModel: LibraryViewModel,
     onImportBackup: () -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
     val title = state.path.lastOrNull()?.name ?: stringResource(R.string.library_title)
     TopAppBar(
@@ -202,13 +204,16 @@ private fun LibraryTopBar(
                     }
                 Icon(icon, stringResource(label))
             }
-            OverflowMenu(onImportBackup = onImportBackup)
+            OverflowMenu(onImportBackup = onImportBackup, onOpenSettings = onOpenSettings)
         },
     )
 }
 
 @Composable
-private fun OverflowMenu(onImportBackup: () -> Unit) {
+private fun OverflowMenu(
+    onImportBackup: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) {
@@ -220,6 +225,13 @@ private fun OverflowMenu(onImportBackup: () -> Unit) {
                 onClick = {
                     open = false
                     onImportBackup()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.action_settings)) },
+                onClick = {
+                    open = false
+                    onOpenSettings()
                 },
             )
         }

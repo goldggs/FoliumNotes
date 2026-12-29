@@ -20,6 +20,7 @@ dependencies {
     implementation(project(":core:navigation"))
     implementation(project(":feature:library"))
     implementation(project(":feature:editor"))
+    implementation(project(":feature:settings"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
 
