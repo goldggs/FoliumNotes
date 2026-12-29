@@ -19,6 +19,7 @@ import io.github.goldggs.foliumnotes.feature.editor.EditorScreen
 import io.github.goldggs.foliumnotes.feature.library.LibraryScreen
 import io.github.goldggs.foliumnotes.feature.settings.CrashNotice
 import io.github.goldggs.foliumnotes.feature.settings.SettingsScreen
+import io.github.goldggs.foliumnotes.feature.update.UpdatePrompt
 import javax.inject.Inject
 
 /**
@@ -49,6 +50,7 @@ class MainActivity : ComponentActivity() {
                         )
                 }
                 CrashNotice()
+                UpdatePrompt()
             }
         }
     }

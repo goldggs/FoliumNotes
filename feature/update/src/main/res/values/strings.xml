@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="update_available_title">FoliumNotes %1$s is available. Download and install?</string>
+    <string name="update_available_body">Android will ask you to confirm the install.</string>
+    <string name="update_install">Install</string>
+    <string name="update_not_now">Not now</string>
+    <string name="update_downloading_title">Downloading FoliumNotes %1$s</string>
+    <string name="update_refused_title">Update not installed</string>
+    <string name="update_refused_download_failed">The update could not be downloaded. Nothing was installed.</string>
+    <string name="update_refused_hash">The download does not match the published checksum, so it was deleted. Nothing was installed.</string>
+    <string name="update_refused_unreadable">The update file could not be read, so it was deleted. Nothing was installed.</string>
+    <string name="update_refused_listing">The update file does not match its release listing, so it was deleted. Nothing was installed.</string>
+    <string name="update_refused_signer">This update is signed with a different key from the installed app, so it was refused. Your notes are unchanged.</string>
+    <string name="update_refused_not_newer">This build is not newer than the installed one, so it was refused.</string>
+    <string name="update_refused_android">This update needs a newer version of Android than this device has.</string>
+    <string name="update_ok">OK</string>
+    <string name="update_permission_title">Allow installs from FoliumNotes</string>
+    <string name="update_permission_body">FoliumNotes needs permission to install this update, which Android grants in its settings.</string>
+    <string name="update_permission_open">Open settings</string>
+    <string name="update_could_not_check">Could not check for updates</string>
+</resources>

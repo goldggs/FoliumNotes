@@ -8,6 +8,8 @@ import io.github.goldggs.foliumnotes.core.common.Outcome
 import io.github.goldggs.foliumnotes.core.data.AppSettings
 import io.github.goldggs.foliumnotes.core.data.AppSettingsStore
 import io.github.goldggs.foliumnotes.core.data.LibraryRepository
+import io.github.goldggs.foliumnotes.core.update.UpdateRepository
+import io.github.goldggs.foliumnotes.core.update.UpdateState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -33,9 +35,13 @@ public class SettingsViewModel
     constructor(
         private val store: AppSettingsStore,
         private val repository: LibraryRepository,
+        private val updates: UpdateRepository,
     ) : ViewModel() {
         /** The current choices. */
         public val settings: StateFlow<AppSettings> = store.settings
+
+        /** The update check state, shown under About. */
+        public val update: StateFlow<UpdateState> = updates.state
 
         private val mutableMessage = MutableStateFlow<SettingsMessage?>(null)
 
@@ -62,6 +68,11 @@ public class SettingsViewModel
                         else -> SettingsMessage.ExportFailed
                     }
             }
+        }
+
+        /** Checks for a newer release now. A newer one is offered by the update prompt. */
+        public fun checkForUpdate() {
+            viewModelScope.launch { updates.checkNow() }
         }
 
         /** Clears the shown result, so it is not shown again when the screen comes back. */

@@ -14,6 +14,7 @@ import io.github.goldggs.foliumnotes.core.data.AppSettings
 import io.github.goldggs.foliumnotes.core.data.ThemeMode
 import io.github.goldggs.foliumnotes.core.designsystem.FoliumTheme
 import io.github.goldggs.foliumnotes.core.ink.PenType
+import io.github.goldggs.foliumnotes.core.update.UpdateState
 import org.junit.Rule
 import org.junit.Test
 
@@ -32,6 +33,7 @@ class SettingsContentTest {
                     SettingsContent(
                         settings = AppSettings(),
                         info = AppInfo(versionName = "1.0.0", build = "7"),
+                        update = UpdateState.Idle,
                         snackbarHost = SnackbarHostState(),
                         actions = actions,
                     )
@@ -54,6 +56,7 @@ class SettingsContentTest {
             onExportAll = onExport,
             onSource = {},
             onLicenses = {},
+            onCheckUpdate = {},
             onBack = {},
         )
 

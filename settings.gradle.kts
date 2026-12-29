@@ -32,4 +32,5 @@ include(
     ":core:designsystem",
     ":core:common",
     ":core:testing",
+    ":core:update",
 )

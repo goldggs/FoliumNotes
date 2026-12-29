@@ -21,6 +21,7 @@ dependencies {
     implementation(project(":feature:library"))
     implementation(project(":feature:editor"))
     implementation(project(":feature:settings"))
+    implementation(project(":feature:update"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
 
