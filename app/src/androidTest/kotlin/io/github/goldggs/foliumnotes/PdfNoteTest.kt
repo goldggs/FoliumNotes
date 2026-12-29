@@ -51,13 +51,13 @@ class PdfNoteTest {
         val note = pdf.note
         compose.openLibraryNote(note.title)
 
-        compose.onNodeWithText(context.getString(EditorR.string.page_label, 1, 200)).assertIsDisplayed()
+        assertPageLabel(1, 200)
         compose.onAllNodesWithContentDescription(text(EditorR.string.action_add_page)).assertCountEquals(0)
 
         compose.onNodeWithContentDescription(text(EditorR.string.action_next_page)).performClick()
-        compose.onNodeWithText(context.getString(EditorR.string.page_label, 2, 200)).assertIsDisplayed()
+        assertPageLabel(2, 200)
         compose.onNodeWithContentDescription(text(EditorR.string.action_previous_page)).performClick()
-        compose.onNodeWithText(context.getString(EditorR.string.page_label, 1, 200)).assertIsDisplayed()
+        assertPageLabel(1, 200)
         panWithFinger()
 
         val pens =
@@ -102,7 +102,7 @@ class PdfNoteTest {
         compose.onNodeWithText(text(EditorR.string.action_pages)).performClick()
         compose.onNode(hasSetTextAction()).performTextInput("150")
         compose.onNodeWithText(text(EditorR.string.action_go)).performClick()
-        compose.onNodeWithText(context.getString(EditorR.string.page_label, 150, 200)).assertIsDisplayed()
+        assertPageLabel(150, 200)
 
         compose.onNodeWithContentDescription(text(EditorR.string.action_back)).performClick()
         compose.waitUntilExactlyOneExists(hasText(note.title), timeoutMillis = PAGE_LOAD_TIMEOUT_MS)
@@ -124,6 +124,16 @@ class PdfNoteTest {
     }
 
     /** Shows the ruler on the PDF page and draws a stroke with the ballpoint, which must add ink. */
+    /** Page changes run asynchronously, so wait for the page label before asserting on it. */
+    private fun assertPageLabel(
+        page: Int,
+        total: Int,
+    ) {
+        val label = context.getString(EditorR.string.page_label, page, total)
+        compose.waitUntilExactlyOneExists(hasText(label), timeoutMillis = PAGE_LOAD_TIMEOUT_MS)
+        compose.onNodeWithText(label).assertIsDisplayed()
+    }
+
     private fun drawWithRuler() {
         compose.onNodeWithText(text(EditorR.string.tool_ruler)).performScrollTo().performClick()
         compose.onNodeWithText(text(EditorR.string.ruler_show)).performScrollTo().performClick()
