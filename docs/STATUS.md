@@ -1,13 +1,41 @@
 # Status
 
-Last updated on branch `phase/03-pdf`, head `575d1d3`. Phase 3 (PDF) CI green on `575d1d3`: static checks (ktlint, detekt, lint, unit tests), all 32 instrumented emulator tests, the build, and the signing dry run pass (run `52521711863`). Pull request #22 is marked ready and merged once this commit is green.
+Last updated on branch `phase/04-export`, head `d9e0f30`. Phase 4 (export and import) is in progress. Pull request #23 is a draft. CI on `d9e0f30` is green: static checks, detekt, lint, unit tests, the build, the signing dry run, and all instrumented emulator tests (run `52548331913`). Commit `3c7c2a6` is a diagnostic commit with a broken build (non-exhaustive `when`); it was made to bisect a test failure and is kept in history.
 
 ## Current state
 
 - Phase 1 (library): done and merged into `main` as `798692b` (PR #20).
 - Phase 2 (editor): done and merged into `main` through PR #21 (last Phase 2 commit `84ba34c`).
-- Phase 3 (PDF): all six items in brief section 6.7 are verified in code and CI. Open items are listed under "Phase 3 gaps".
-- Phases 4 to 7b: not started.
+- Phase 3 (PDF): done and merged through PR #22 (`main` at `41cf569`).
+- Phase 4 (export and import): in progress. Status per acceptance criterion is below.
+- Phases 5 to 7b: not started.
+
+## Phase 4 status
+
+Verified in code and CI on `d9e0f30`:
+
+- `.fnbackup` export of a folder subtree or the whole library, to a user-chosen file (`BackupTest`, `LibraryImportTest`, `ExportRoundTripTest`).
+- `.fnbackup` round trip: export, delete, restore. The PDF note comes back with its `source.pdf` byte for byte (`ExportRoundTripTest`). Ink and page data are compared byte for byte under new IDs (`RestoreBackupTest`, `BackupTest`).
+- Import refusals with a plain reason and no change: zip slip, absolute and backslash paths, size and count limits, missing or malformed manifest, wrong version, hash mismatch, file set mismatch, not a library (`BackupTest`, `LibraryImportTest`, `RestoreBackupTest`).
+- Import never overwrites: a name taken by a sibling gets a number (`RestoreBackupTest`, `ConflictNames`). A failed publish leaves the library unchanged (`BackupTest`, `RestoreBackupTest`).
+- PDF export writes a valid PDF of the note's pages (`ExportRoundTripTest` checks the header and the 200-page count).
+- The export and import actions are in the library menus and the top bar overflow.
+
+Not yet verified (Phase 4 gate is not met):
+
+- PNG export has no automated test. `NoteWriter` is internal to `core:data`, and the export needs a SAF folder that a test cannot choose. Verifying it needs a test seam.
+- PDF export of ink on top of the page is not tested with real ink. The export test uses an imported PDF with no ink.
+- The `.fnbackup` round trip is tested through the repository, not through the file picker UI.
+- Detekt has run on the changed modules with exit 0 on the local CLI, including `MIN_PARTS`.
+- `docs/FORMAT.md` covers the backup format. Its wording was not reviewed after the export change.
+- No device run of the save and open-after-export flow ("Saved to <name>" action).
+
+## Phase 4 next steps
+
+1. Add a PNG export test with a test seam for the folder writer, and a PDF export test with ink.
+2. Add a UI test for `.fnbackup` export and import through the library screen.
+3. Review `docs/FORMAT.md` against the code.
+4. When all items pass in CI: mark PR #23 ready, merge, update this file first, then start Phase 5.
 
 ## Phase 3 checks
 
@@ -37,10 +65,10 @@ Checked against code and CI on `575d1d3` (run `52521711863`). Timing figures com
 
 ## Next steps
 
-1. Phase 3 is complete on this evidence. Mark PR #22 ready and merge it, then start Phase 4 (export and import).
-2. Phase 3 gaps above carry into later phases as recorded.
+1. Phase 3 gaps above carry into later phases as recorded.
 
 ## Known gaps
 
 - The Phase 3 gaps above.
-- Export and import are Phase 4 work; PDF export of ink is not implemented.
+- PDF export of ink on top of the page is in progress in Phase 4 and is not yet tested with ink.
+- PNG export is not tested (see Phase 4 status).
