@@ -40,6 +40,17 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var apkInspector: ApkInspector
 
+    /**
+     * True only when a release build embeds a certificate and the installed one differs.
+     * Debug builds and unknown certificates do not warn.
+     */
+    private fun signatureMismatch(): Boolean =
+        checkSignature(
+            debugBuild = BuildConfig.DEBUG,
+            expectedSha256 = BuildConfig.RELEASE_CERT_SHA256,
+            installedSha256 = apkInspector.installed()?.signerSha256,
+        ) == SignatureStatus.Mismatch
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -112,17 +123,6 @@ private fun reportContext(
             else -> "Settings > Report a problem"
         }
     return ReportContext(trigger = trigger, pen = defaultPen)
-
-    /**
-     * True only when a release build embeds a certificate and the installed one differs.
-     * Debug builds and unknown certificates do not warn.
-     */
-    private fun signatureMismatch(): Boolean =
-        checkSignature(
-            debugBuild = BuildConfig.DEBUG,
-            expectedSha256 = BuildConfig.RELEASE_CERT_SHA256,
-            installedSha256 = apkInspector.installed()?.signerSha256,
-        ) == SignatureStatus.Mismatch
 }
 
 /** Whether the dark scheme is used. [ThemeMode.SYSTEM] follows the device. */
