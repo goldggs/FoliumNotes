@@ -52,7 +52,7 @@
     <string name="crash_review_help">Nothing is sent from this screen. The report stays on this device until you dismiss it.</string>
     <string name="action_close">Close</string>
     <string name="settings_check_update">Check for update</string>
-    <string name="settings_update_checking">Checking for updates...</string>
+    <string name="settings_update_checking">Checking for updates…</string>
     <string name="settings_update_latest">You have the latest version.</string>
     <string name="settings_update_failed">Could not check for updates</string>
 </resources>
