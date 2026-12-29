@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.goldggs.foliumnotes.core.common.FailureReason
 import io.github.goldggs.foliumnotes.core.common.Outcome
+import io.github.goldggs.foliumnotes.core.data.AppSettingsStore
 import io.github.goldggs.foliumnotes.core.data.LibraryRepository
 import io.github.goldggs.foliumnotes.core.data.PageRepository
 import io.github.goldggs.foliumnotes.core.ink.InkHistory
@@ -43,21 +44,27 @@ public class EditorViewModel
     constructor(
         private val repository: LibraryRepository,
         private val pages: PageRepository,
+        private val appSettings: AppSettingsStore,
     ) : ViewModel() {
         private val mutable = MutableStateFlow<EditorUiState>(EditorUiState.Loading)
         private var history = InkHistory<List<InkStroke>>(emptyList())
         private var noteId: NodeId? = null
         private var loadedTitle: String? = null
         private var tool: InkTool = InkTool.PEN
-        private var pen: PenType = PenType.BALLPOINT
+        private var pen: PenType = appSettings.settings.value.defaultPen
         private var widthStep: Int = DEFAULT_WIDTH_STEP
-        private var pressureEnabled: Boolean = true
-        private var colorArgb: Int = InkColors.ALL.first()
+        private var pressureEnabled: Boolean = appSettings.settings.value.pressureResponse
+        private var colorArgb: Int = appSettings.settings.value.defaultColorArgb
 
         /** Colours chosen this session, most recent first. Not saved between sessions. */
         private var recentColors: List<Int> = emptyList()
         private var eraserStep: Int = DEFAULT_ERASER_STEP
-        private var ruler: Ruler = Ruler(centerX = PageGeometry.WIDTH / 2f, centerY = PageGeometry.HEIGHT / 3f)
+        private var ruler: Ruler =
+            Ruler(
+                centerX = PageGeometry.WIDTH / 2f,
+                centerY = PageGeometry.HEIGHT / 3f,
+                useCentimetres = appSettings.settings.value.rulerCentimetres,
+            )
         private var selection: Set<Int> = emptySet()
         private var pageNumber: Int = 0
         private var pageCount: Int = 0
@@ -544,6 +551,7 @@ public class EditorViewModel
                     thumbnails = thumbnails,
                     pageListOpen = pageListOpen,
                     notice = notice,
+                    fingerDraws = appSettings.settings.value.fingerDrawing,
                 )
         }
 
@@ -613,6 +621,8 @@ public sealed interface EditorUiState {
         public val pdfFailed: Boolean,
         /** False for a PDF note: its pages cannot be added, copied, moved, or deleted. */
         public val editablePages: Boolean,
+        /** True when a finger draws instead of panning (Settings). Pen and palm rules still apply. */
+        public val fingerDraws: Boolean = false,
     ) : EditorUiState
 
     /** The note could not be read. [reason] is kept for tests and is not shown raw. */

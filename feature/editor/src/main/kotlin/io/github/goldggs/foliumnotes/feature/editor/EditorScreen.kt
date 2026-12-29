@@ -79,6 +79,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.goldggs.foliumnotes.core.ink.InkColors
 import io.github.goldggs.foliumnotes.core.ink.InkPage
 import io.github.goldggs.foliumnotes.core.ink.PageGeometry
 import io.github.goldggs.foliumnotes.core.ink.PageTemplate
@@ -166,6 +167,7 @@ private fun EditorUiState.Ready.toCanvasInput(): InkCanvasInput =
         pressureEnabled = pressureEnabled,
         ruler = ruler,
         background = pdfPage,
+        fingerDraws = fingerDraws,
     )
 
 private fun canvasActions(viewModel: EditorViewModel): InkCanvasActions =

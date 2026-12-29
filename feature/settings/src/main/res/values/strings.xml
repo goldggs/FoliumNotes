@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Settings</string>
+    <string name="action_back">Back</string>
+
+    <string name="section_appearance">Appearance</string>
+    <string name="theme_system">Follow the device</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+
+    <string name="section_drawing">Drawing</string>
+    <string name="default_pen">Default pen</string>
+    <string name="pen_ballpoint">Ballpoint</string>
+    <string name="pen_fountain">Fountain</string>
+    <string name="pen_pencil">Pencil</string>
+    <string name="pen_marker">Marker</string>
+    <string name="pen_highlighter">Highlighter</string>
+    <string name="pen_brush">Brush</string>
+    <string name="default_color">Default ink color</string>
+    <string name="color_option">Ink color %1$d of %2$d</string>
+    <string name="pressure_response">Pressure response</string>
+    <string name="pressure_response_help">Harder pressure draws a thicker line.</string>
+    <string name="finger_drawing">Finger drawing</string>
+    <string name="finger_drawing_help">A finger draws instead of panning and zooming. Turn this off to pan and zoom with a finger.</string>
+    <string name="ruler_units">Ruler units</string>
+    <string name="unit_millimetres">Millimetres</string>
+    <string name="unit_centimetres">Centimetres</string>
+
+    <string name="section_data">Data</string>
+    <string name="export_all">Export all data</string>
+    <string name="export_all_help">Saves every folder, note, and PDF to one .fnbackup file that you choose.</string>
+    <string name="export_saved">Saved to %1$s</string>
+    <string name="action_open">Open</string>
+    <string name="export_failed">Could not save the export. Nothing in your library was changed.</string>
+
+    <string name="section_about">About</string>
+    <string name="about_version">Version</string>
+    <string name="about_build">Build</string>
+    <string name="about_license">License</string>
+    <string name="about_license_value">MIT License</string>
+    <string name="about_source">Source code on GitHub</string>
+    <string name="about_licenses">Third-party licenses</string>
+    <string name="licenses_title">Third-party licenses</string>
+    <string name="licenses_apache">Jetpack, AndroidX, Kotlin, Dagger Hilt, and Material icons: Apache License 2.0. Full text below.</string>
+    <string name="licenses_ofl">Literata typeface: SIL Open Font License 1.1. Full text below.</string>
+    <string name="unknown_value">Unknown</string>
+
+    <string name="crash_notice">FoliumNotes stopped unexpectedly. Report it?</string>
+    <string name="crash_review">Review report</string>
+    <string name="crash_dismiss">Dismiss</string>
+    <string name="crash_review_title">Crash report</string>
+    <string name="crash_review_help">Nothing is sent from this screen. The report stays on this device until you dismiss it.</string>
+    <string name="action_close">Close</string>
+</resources>

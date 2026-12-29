@@ -96,6 +96,8 @@ internal data class InkCanvasInput(
     val ruler: Ruler,
     /** The PDF page drawn under the ink, or null for a handwritten page. */
     val background: ImageBitmap? = null,
+    /** True when a finger draws with the current tool instead of panning. */
+    val fingerDraws: Boolean = false,
 )
 
 /** Calls the canvas makes when input ends. Each one is a single step for the view model. */
@@ -110,8 +112,8 @@ internal data class InkCanvasActions(
 
 /**
  * The drawing surface for one page. A stylus, eraser tip, or mouse does the work of the current tool. A finger
- * pans and pinches; it never draws, so a resting palm does nothing. Touch that starts while a pen gesture is
- * running waits until the pen lifts, so it is ignored (palm rejection).
+ * pans and pinches, unless finger drawing is on in Settings; then one finger draws with the current tool. Touch
+ * that starts while a pen gesture is running waits until the pen lifts, so it is ignored (palm rejection).
  */
 @Composable
 internal fun InkCanvas(
@@ -204,8 +206,11 @@ private class CanvasGestures(
         if (down.type == PointerType.Touch) {
             val isPalm = PalmRejection.isPalm(down.uptimeMillis, lastPenMillis)
             // A pen that goes down during the touch starts its own stroke; the touch itself never draws.
-            val pen = if (isPalm) ignoreTouch() else moveView(down, v)
-            if (pen != null) draw(pen, v)
+            when {
+                isPalm -> ignoreTouch()?.let { draw(it, v) }
+                input.value.fingerDraws -> draw(down, v)
+                else -> moveView(down, v)?.let { draw(it, v) }
+            }
         } else {
             notePen(listOf(down))
             draw(down, v)
