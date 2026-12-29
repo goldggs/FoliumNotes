@@ -1,8 +1,8 @@
 # Status
 
-Last updated on branch `phase/05-settings`, head `ac357c9`. Phase 5 (settings, crash notice, theme, accessibility) is complete. Pull request #24 is a draft. CI on `ac357c9` is green: build, lint, unit tests, detekt, instrumented emulator tests, and the signing dry run (run `52570425346`).
+Last updated on branch `phase/06-update`, head `be5d901`. Phase 6 (update check and verified install) is complete on this branch. Pull request #25 is a draft. CI on `be5d901` is green: build, lint, unit tests, detekt, instrumented emulator tests, and the signing dry run (run `52579722457`). Merge into `main` follows this update.
 
-Phase 5 fix history on this branch: `eb4a7c2` (feature), `8b5e746` (compile fixes), `ffca976` (import order, unused import), `adc8273` (non-deprecated `hiltViewModel`, because warnings are errors), `1b14fa9` (lint `LocalContext` resource read, junit4 v2 rule), `ac357c9` (lint `UseKtx`).
+Phase 6 fix history on this branch: `07ac155` (feature), `2c53fb8` (annotation target warning), `5b75dec` (consumer and proguard files, lifecycle import), `90e6bb2` (lint ellipsis), `be5d901` (APK permission gate allows `REQUEST_INSTALL_PACKAGES`).
 
 ## Current state
 
@@ -10,8 +10,19 @@ Phase 5 fix history on this branch: `eb4a7c2` (feature), `8b5e746` (compile fixe
 - Phase 2 (editor): done and merged into `main` through PR #21 (last Phase 2 commit `84ba34c`).
 - Phase 3 (PDF): done and merged through PR #22 (`main` at `41cf569`).
 - Phase 4 (export and import): done and merged through PR #23 (`main` at `34fbc83`), gate met on `efe6eec`.
-- Phase 5 (settings): done on `phase/05-settings` (PR #24), CI green on `ac357c9`. Merge follows this update.
-- Phases 6 to 7b: not started.
+- Phase 5 (settings): done and merged into `main` as `2afd274` (PR #24).
+- Phase 6 (update check and verified install): done on `phase/06-update` (PR #25), CI green on `be5d901`. Merge follows this update.
+- Phases 7 to 7b: not started.
+
+## Phase 6 status
+
+- Update check: once per process at launch, plus a manual "Check for update" in Settings (D91, D96). Source: `version.json` on the `ianthella/FoliumNotes` latest release (D90).
+- Prompt: "FoliumNotes {version} is available. Download and install?" with Install and Not now. Not now is remembered per version code, so a later release prompts again (D92).
+- Verification before any install: SHA-256 of the file, the APK's own version code against the listing, the signing certificate against the installed app, no downgrade, and minSdk. Each refusal gives a plain reason and deletes the file (D95).
+- Install: the verified APK goes to the system installer through a FileProvider URI. Android shows its own confirmation. `REQUEST_INSTALL_PACKAGES` is declared and allowed by the APK gate (D94, D99). It is requested only when the user accepts an update.
+- Offline: a launch check shows a short message once; a manual check shows the failure in Settings. Nothing else is affected (D93).
+- Unit tests (no network, fake HTTP and PackageManager): version rules, manifest parsing, SHA-256 (known vector and file), hash mismatch, signer mismatch, downgrade refusal, listing mismatch, minSdk, offline launch and manual checks, Not now persistence across relaunch, install permission wait, and download cleanup.
+- Not yet verified on a device: the full download and install path. Nothing is published at the update URLs until the first release (Phase 9), so the check reports "Could not check for updates" until then (D98).
 
 ## Phase 5 status
 
