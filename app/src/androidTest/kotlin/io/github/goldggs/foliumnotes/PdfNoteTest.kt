@@ -20,6 +20,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.common.truth.Truth.assertThat
@@ -56,6 +58,7 @@ class PdfNoteTest {
         compose.onNodeWithText(context.getString(EditorR.string.page_label, 2, 200)).assertIsDisplayed()
         compose.onNodeWithContentDescription(text(EditorR.string.action_previous_page)).performClick()
         compose.onNodeWithText(context.getString(EditorR.string.page_label, 1, 200)).assertIsDisplayed()
+        panWithFinger()
 
         val pens =
             listOf(
@@ -109,6 +112,15 @@ class PdfNoteTest {
 
         val copy = File(context.filesDir, "library/notes/${note.id.value}/pdf/source.pdf")
         assertThat(copy.readBytes()).isEqualTo(fixtureBytes("pages200.pdf"))
+    }
+
+    /** A finger pans the PDF page. The view state changes and no ink is added. */
+    private fun panWithFinger() {
+        val before = compose.canvasState()
+        val ink = inkCountText()
+        compose.onNodeWithTag(INK_CANVAS_TAG).performTouchInput { swipe(center, center + Offset(200f, 0f)) }
+        assertThat(compose.canvasState()).isNotEqualTo(before)
+        assertThat(inkCountText()).isEqualTo(ink)
     }
 
     /** Shows the ruler on the PDF page and draws a stroke with the ballpoint, which must add ink. */
