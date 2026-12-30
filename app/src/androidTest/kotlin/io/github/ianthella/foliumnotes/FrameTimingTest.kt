@@ -140,9 +140,13 @@ private fun assertFrameGate(
     assertWithMessage("$numbers: too few frames to judge (need $MIN_FRAMES)")
         .that(stats.count)
         .isAtLeast(MIN_FRAMES)
-    assertWithMessage("$numbers: janky frames over ${fmt(JANKY_GATE_PERCENT)} percent")
-        .that(stats.jankPercent)
-        .isAtMost(JANKY_GATE_PERCENT)
+    // The janky share is asserted only on the reference device (frameGate=true, D151). On the shared emulator it
+    // varied between runs (4.0 and 8.8 percent for the same scenario), so it is logged as trend data there.
+    if (InstrumentationRegistry.getArguments().getString("frameGate") == "true") {
+        assertWithMessage("$numbers: janky frames over ${fmt(JANKY_GATE_PERCENT)} percent")
+            .that(stats.jankPercent)
+            .isAtMost(JANKY_GATE_PERCENT)
+    }
 }
 
 /**
