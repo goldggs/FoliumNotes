@@ -31,7 +31,7 @@ jobs:
         run: ./gradlew ktlintCheck detekt test lintDebug --stacktrace
       - name: Upload reports when a check fails
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: check-reports
           path: |
@@ -102,7 +102,7 @@ jobs:
             exit $(cat gradle-exit.txt)
       - name: Upload instrumented test results (XML and HTML) when a test fails
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: instrumented-test-results
           path: |
@@ -175,7 +175,7 @@ jobs:
         run: ./gradlew :app:dependencyCheckAnalyze --stacktrace
       - name: Upload the dependency report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dependency-check-report
           path: app/build/reports/dependency-check-report.*
@@ -184,7 +184,7 @@ jobs:
       - name: Generate the SBOM for the release runtime classpath
         run: ./gradlew :app:cyclonedxBom --stacktrace
       - name: Upload the SBOM
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: sbom
           path: app/build/sbom/FoliumNotes.sbom.json
@@ -223,7 +223,7 @@ jobs:
         run: python3 scripts/check_startup.py benchmark/build/outputs/connected_android_test_additional_output
       - name: Upload the macrobenchmark results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: macrobenchmark-results
           path: |
