@@ -20,7 +20,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 
@@ -54,9 +53,9 @@ internal fun LicensesContent(
                 .verticalScroll(rememberScrollState()),
         ) {
             Text(stringResource(R.string.licenses_apache), modifier = Modifier.padding(vertical = 8.dp))
-            Text(text = apache, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium)
+            Text(text = apache, style = MaterialTheme.typography.bodyMedium)
             Text(stringResource(R.string.licenses_ofl), modifier = Modifier.padding(vertical = 8.dp))
-            Text(text = ofl, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium)
+            Text(text = ofl, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
@@ -77,7 +76,10 @@ internal fun readRaw(
     resource: Int,
 ): String =
     runCatching {
-        context.resources.openRawResource(resource).bufferedReader().use { it.readText() }
+        context.resources
+            .openRawResource(resource)
+            .bufferedReader()
+            .use { it.readText() }
     }.getOrDefault("")
 
 internal fun openUrl(

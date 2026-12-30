@@ -1,8 +1,11 @@
 # Design
 
-Status: provisional. No reference screenshots are kept in the repository. The layout rules below come from the spec
-and the owner's written notes, so every screen is provisional until the owner reviews it on a device. Layout changes
-are recorded here with their reason.
+Status: provisional. The UI is built from the rules below and from the owner's written notes. No reference screenshots
+are kept in the repository. Every screen is provisional until the owner reviews it on a device. Layout changes are
+recorded here with their reason.
+
+The screenshots of each main screen are in CI artifacts (`screenshots/design/`) at phone and tablet sizes, in both
+themes. They are reviewed by eye and are not in the repository (D154).
 
 ## One sentence per screen
 
@@ -59,3 +62,12 @@ Short, literal, states what happens. Buttons name the action ("Export PDF", "Del
 
 Motion only in response to a user action, and only to show what changed. Reduce-motion is honored.
 No animation runs off-screen.
+
+## Part E review results
+
+Run and head are recorded in docs/STATUS.md. Checks are automated where a test can judge them.
+
+- Forbidden-defaults check: `ForbiddenDefaultsTest` (unit tests), D153. Visual review: the owner reviews each screenshot.
+- Touch targets and labels: `DesignReviewBase.checkChrome` on every captured screen, D155. Each result is logged under
+  `DESIGN_CHECK`, with the per-screen totals in `checks.txt` next to the screenshots.
+- Copy and typography changes from the check are recorded as D156.

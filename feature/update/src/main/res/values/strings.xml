@@ -13,7 +13,7 @@
     <string name="update_refused_signer">This update is signed with a different key from the installed app, so it was refused. Your notes are unchanged.</string>
     <string name="update_refused_not_newer">This build is not newer than the installed one, so it was refused.</string>
     <string name="update_refused_android">This update needs a newer version of Android than this device has.</string>
-    <string name="update_ok">OK</string>
+    <string name="update_ok">Close</string>
     <string name="update_permission_title">Allow installs from FoliumNotes</string>
     <string name="update_permission_body">FoliumNotes needs permission to install this update, which Android grants in its settings.</string>
     <string name="update_permission_open">Open settings</string>
