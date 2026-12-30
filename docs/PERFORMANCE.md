@@ -17,7 +17,7 @@ Budgets come from spec section 10. Each row names the gate that enforces it and 
 | Stroke latency, input to idle | 16 ms or less | `StrokeLatencyTest`. Every run: regression gate, median at most 1.5 times the emulator baseline of 66.81 ms (D150). With `strokeGate=true`: 16 ms gate. | Instrumented job (regression gate on emulator); reference device (16 ms gate) | Regression gate enforced on the emulator. 16 ms gate waits for the reference device. |
 | Canvas frame rate during pan and zoom | 60 fps, janky frames at most 5% | `CanvasFrameTimingTest` (FrameMetrics, real-time touch, 200 strokes). Janky = frame over 25 ms (D146). | Instrumented job logs values (emulator); 5% gate with `frameGate=true` (reference device, D151) | Values logged on every run. Gate waits for the reference device. |
 | PDF pan and zoom, 200-page PDF | 60 fps, janky frames at most 5% | `PdfFrameTimingTest` on `pages200.pdf` (same gate as the canvas) | Instrumented job logs values (emulator); 5% gate with `frameGate=true` (D151) | Values logged on every run. Gate waits for the reference device. |
-| Memory, large open note | 200 MB or less, no growth over 30 minutes | `MemorySoakTest` (Java heap, sampled every 10 cycles) | `soak.yml`: nightly and manual trigger (`soakMinutes`, default 30, D149) | Manual 30-minute run recorded below when it completes |
+| Memory, large open note | 200 MB or less, no growth over 30 minutes | `MemorySoakTest` (Java heap, sampled every 10 cycles) | `soak.yml`: nightly and manual trigger (`soakMinutes`, default 30, D149) | Pass: manual run 52656853320 (30.4 minutes, 4414 cycles, heap 7.14 to 7.27 MB, growth -0.10 MB, peak 7.27 MB) |
 | Library scale | 5,000 notes listed and searched | `LibraryIndexTest.fiveThousandNotesListAndSearchThroughTheIndex` (load under 15 s, search under 2 s) | Instrumented job | Passing in CI |
 | Release APK size | 25 MB or less | `scripts/check_apk.sh` | CI build job and release workflow | Enforced |
 | Battery: no wake locks, no background work | None | `PolicyScanTest.noBackgroundWorkIsScheduled`, manifest check in `check_apk.sh` | Unit tests and CI build job | Enforced |
@@ -38,6 +38,7 @@ They are not the reference-device figures. The values are also in the job log (D
 | PDF render, 200 pages, run 52656861641 | 200 pages | 5 ms | 15 ms | 42 ms | not applicable | Pass |
 | Stroke input to idle (`StrokeLatencyTest`, software proxy), run 52653588571 | 30 strokes | 66.81 ms | 100.80 ms | not recorded | not applicable | Regression gate only (limit 100.2 ms, D150) |
 | Stroke input to idle, run 52656861641 | 30 strokes | 66.92 ms | 102.27 ms | not recorded | not applicable | Pass (regression gate) |
+| Memory soak, large open note (`MemorySoakTest`), manual run 52656853320 | 4414 cycles, 30.4 minutes | heap 7.24 MB at cycle 10 | not recorded | peak 7.27 MB | not applicable | Pass: growth -0.10 MB (budget 20 MB), ceiling 200 MB |
 
 The emulator paces frames at about 16.8 ms, so a strict 16.67 ms frame gate fails on every run. That is why the
 janky threshold is 25 ms and the p95 is recorded but not asserted (D146). The janky share varies with the shared
@@ -69,5 +70,4 @@ median 16.83 ms and 16.86 ms, janky 84.88% and 90.28% at the strict 16.67 ms lin
 ## Open items
 
 - Reference device recorded here, and `strokeGate=true` enabled for that device. Owner step: the device must be physically available.
-- 30-minute soak numbers recorded in this file from the manual `soak.yml` run (see the measured values table once added).
 - Emulator startup numbers are a trend gate only. They are not the spec's reference-device figure.
