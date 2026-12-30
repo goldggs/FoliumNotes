@@ -102,8 +102,9 @@ jobs:
           "$ANDROID_HOME"/build-tools/37.0.0/apksigner verify --print-certs "$APK"
           # The signed APK must carry the certificate the build expects (spec 11).
           ACTUAL=$("$ANDROID_HOME"/build-tools/37.0.0/apksigner verify --print-certs "$APK" \
-            | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr -d ':[:space:]' | tr 'A-F' 'a-f')
-          # Normalize both sides: drop colons and all whitespace, then compare lowercase hex (D161).
+            | grep -m1 "certificate SHA-256 digest:" | sed 's/.*certificate SHA-256 digest: *//' | tr -d ':[:space:]' | tr 'A-F' 'a-f')
+          # apksigner 37 prints "V2 Signer: certificate SHA-256 digest:" (not "Signer #1"), so match the first such line (D161).
+          # Normalize both sides: drop colons and all whitespace, then compare lowercase hex.
           EXPECTED=$(echo "$RELEASE_CERT_SHA256" | tr -d ':[:space:]' | tr 'A-F' 'a-f')
           if [ -z "$ACTUAL" ] || [ "$ACTUAL" != "$EXPECTED" ]; then
             echo "::error::The signed APK certificate does not match RELEASE_CERT_SHA256."
