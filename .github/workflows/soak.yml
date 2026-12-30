@@ -5,6 +5,11 @@ on:
   schedule:
     - cron: "20 1 * * *"
   workflow_dispatch:
+    inputs:
+      soakMinutes:
+        description: "Soak length in minutes (D149)"
+        required: false
+        default: "30"
 
 permissions:
   contents: read
@@ -40,13 +45,12 @@ jobs:
           arch: x86_64
           target: google_apis
           script: |
-            ./gradlew connectedDebugAndroidTest \
-              -Pandroid.testInstrumentationRunnerArguments.class=io.github.ianthella.foliumnotes.MemorySoakTest \
-              -Pandroid.testInstrumentationRunnerArguments.soakMinutes=30 \
-              --stacktrace
-            status=$?
+            # The soak runs only the app module, where MemorySoakTest lives.
+            # The emulator runner stops at the first failing line and runs each line as its own command, so every
+            # line returns 0 and the Gradle exit code is kept in a file for the last line (D148).
+            ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=io.github.ianthella.foliumnotes.MemorySoakTest -Pandroid.testInstrumentationRunnerArguments.soakMinutes=${{ inputs.soakMinutes || '30' }} --stacktrace ; echo $? > gradle-exit.txt
             adb logcat -d -s MEMORY_SOAK > soak-samples.log || true
-            exit $status
+            exit $(cat gradle-exit.txt)
       - name: Upload soak results and samples
         if: always()
         uses: actions/upload-artifact@v4

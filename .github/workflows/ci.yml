@@ -87,14 +87,19 @@ jobs:
           arch: x86_64
           target: google_apis
           script: |
-            ./gradlew connectedDebugAndroidTest -x :benchmark:connectedDebugAndroidTest --stacktrace
-            status=$?
+            # D148: the emulator runner stops at the first failing line, so Gradle's exit code goes to a file and every
+            # line returns 0. The dump below then always runs; the last line fails the job with Gradle's code.
+            ./gradlew connectedDebugAndroidTest -x :benchmark:connectedDebugAndroidTest --stacktrace ; echo $? > gradle-exit.txt
             # Review screenshots the editor tests save to the app's external files folder.
             mkdir -p screenshots
             # PDF render timing, written by PdfFixtureTest to logcat (tag PDF_TIMING).
             adb logcat -d -s PDF_TIMING > screenshots/pdf-timing.log || true
+            # Every measured value (frame timing, stroke latency, PDF render) is printed into this job log (D145).
+            adb logcat -d -s PERF_FRAMES:I STROKE_LATENCY:I PDF_TIMING:I > screenshots/perf-measurements.log || true
+            echo "===== Performance measurements (emulator, debug build) ====="
+            cat screenshots/perf-measurements.log || true
             adb pull /sdcard/Android/data/io.github.ianthella.foliumnotes/files/screenshots screenshots/ || true
-            exit $status
+            exit $(cat gradle-exit.txt)
       - name: Upload instrumented test results (XML and HTML) when a test fails
         if: always()
         uses: actions/upload-artifact@v4
