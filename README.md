@@ -7,7 +7,7 @@ License: MIT (see [LICENSE](LICENSE)).
 
 ## Download
 
-[Download FoliumNotes.apk](https://github.com/goldggs/FoliumNotes/releases/latest/download/FoliumNotes.apk)
+[Download FoliumNotes.apk](https://github.com/ianthella/FoliumNotes/releases/latest/download/FoliumNotes.apk)
 
 This link works once the first release (v1.0.0) is published.
 

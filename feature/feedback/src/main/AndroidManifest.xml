@@ -4,8 +4,8 @@
     <application>
         <!-- Shares only the cache folder "feedback", where the report text file waits for the share sheet. -->
         <provider
-            android:name="io.github.goldggs.foliumnotes.feature.feedback.FeedbackFileProvider"
-            android:authorities="io.github.goldggs.foliumnotes.feedback"
+            android:name="io.github.ianthella.foliumnotes.feature.feedback.FeedbackFileProvider"
+            android:authorities="io.github.ianthella.foliumnotes.feedback"
             android:exported="false"
             android:grantUriPermissions="true">
             <meta-data

@@ -1,9 +1,8 @@
 # Design
 
-Status: provisional. The reference screenshots in `design/reference/` are TouchNotes marketing images,
-not app UI. They show feature highlights, not screen layouts, so the layout rules below are derived
-from the spec and the three visible UI cues (top toolbar, side pen toolbar, canvas). Mark any screen
-that changes once real TouchNotes UI is supplied.
+Status: provisional. No reference screenshots are kept in the repository. The layout rules below come from the spec
+and the owner's written notes, so every screen is provisional until the owner reviews it on a device. Layout changes
+are recorded here with their reason.
 
 ## One sentence per screen
 

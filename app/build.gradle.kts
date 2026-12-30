@@ -32,7 +32,7 @@ require(releaseCertSha256.matches(Regex("[0-9A-Fa-f:]*"))) {
 }
 
 android {
-    namespace = "io.github.goldggs.foliumnotes"
+    namespace = "io.github.ianthella.foliumnotes"
     buildFeatures {
         compose = true
         buildConfig = true

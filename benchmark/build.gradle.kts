@@ -5,7 +5,7 @@ plugins {
 }
 
 android {
-    namespace = "io.github.goldggs.foliumnotes.benchmark"
+    namespace = "io.github.ianthella.foliumnotes.benchmark"
     compileSdk {
         version = release(37) {
             minorApiLevel = 1

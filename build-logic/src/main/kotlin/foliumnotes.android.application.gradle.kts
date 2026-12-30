@@ -9,14 +9,14 @@ val releaseVersionCode: Int = (findProperty("foliumVersionCode") as String?)?.to
 val releaseVersionName: String = (findProperty("foliumVersionName") as String?) ?: "1.0.0-dev"
 
 android {
-    namespace = "io.github.goldggs.foliumnotes"
+    namespace = "io.github.ianthella.foliumnotes"
     compileSdk {
         version = release(37) {
             minorApiLevel = 1
         }
     }
     defaultConfig {
-        applicationId = "io.github.goldggs.foliumnotes"
+        applicationId = "io.github.ianthella.foliumnotes"
         minSdk = 29
         targetSdk = 37
         versionCode = releaseVersionCode

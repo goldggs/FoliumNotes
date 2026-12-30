@@ -10,7 +10,7 @@ android {
     buildFeatures {
         compose = true
     }
-    namespace = "io.github.goldggs.foliumnotes.feature.library"
+    namespace = "io.github.ianthella.foliumnotes.feature.library"
 }
 
 dependencies {

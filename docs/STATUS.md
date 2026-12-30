@@ -1,5 +1,16 @@
 # Status
 
+## Final run (current)
+
+- Part A (package rename to `io.github.ianthella.foliumnotes`): done. PR #29, head `007f598`, CI run `52646326123` green on all five jobs.
+- Part B (reference images and brand mentions removed): done in PR #29. Repository-wide search returns zero matches for the old ID and the brand names in tracked files. Git history is not rewritten (D142).
+- Part C (measured performance: canvas and PDF frame timing, stroke harness, 30-minute soak): not started.
+- Part D (dependency suppressions D139 and D140, expiry 2027-06-30): approved; recheck at release.
+- Part E (design pass with screenshot tests): not started. Phase 9 notes on `phase/09-design-pass` are superseded.
+- Part F (release v1.0.0): not started.
+
+Next step: part C on a branch `final/c-performance`, one CI round covering the frame, stroke, and soak gates.
+
 Last updated on branch `phase/06-update`, head `be5d901`. Phase 6 (update check and verified install) is complete on this branch. Pull request #25 is a draft. CI on `be5d901` is green: build, lint, unit tests, detekt, instrumented emulator tests, and the signing dry run (run `52579722457`). Merge into `main` follows this update.
 
 Phase 6 fix history on this branch: `07ac155` (feature), `2c53fb8` (annotation target warning), `5b75dec` (consumer and proguard files, lifecycle import), `90e6bb2` (lint ellipsis), `be5d901` (APK permission gate allows `REQUEST_INSTALL_PACKAGES`).
