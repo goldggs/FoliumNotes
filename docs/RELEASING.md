@@ -44,3 +44,13 @@ release build with it, verifies the signature, and deletes the key. It never pub
 
 - `sha256sum FoliumNotes.apk` must equal `apkSha256` in `version.json`.
 - `apksigner verify --print-certs FoliumNotes.apk` must show the expected certificate.
+
+## Release v1.0.0: attempt record
+
+- Tag `v1.0.0` pushed on `main` at `c36ed56` (all of Parts A to E merged; `main` CI run 52679000569 green).
+- Release run `52680210877` failed in "Verify size, permissions, manifest, and signature". The tag check, version
+  code check, and keystore secret check passed. Missing input: repository variable `RELEASE_CERT_SHA256`. Owner step:
+  compute the SHA-256 of the release certificate from the keystore (`keytool -list -v -keystore foliumnotes-release.jks`,
+  the SHA256 line, with colons removed or kept, since the workflow strips them) and set it as the repository variable.
+- After that: re-run the failed release run (or delete and re-push the tag). The tag stays on `c36ed56` unless the
+  owner asks otherwise. Then run the "Verifying a release" checks above and record the results here.
