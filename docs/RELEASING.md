@@ -45,12 +45,44 @@ release build with it, verifies the signature, and deletes the key. It never pub
 - `sha256sum FoliumNotes.apk` must equal `apkSha256` in `version.json`.
 - `apksigner verify --print-certs FoliumNotes.apk` must show the expected certificate.
 
-## Release v1.0.0: attempt record
+## Release v1.0.0 record
 
-- Tag `v1.0.0` pushed on `main` at `c36ed56` (all of Parts A to E merged; `main` CI run 52679000569 green).
-- Release run `52680210877` failed in "Verify size, permissions, manifest, and signature". The tag check, version
-  code check, and keystore secret check passed. Missing input: repository variable `RELEASE_CERT_SHA256`. Owner step:
-  compute the SHA-256 of the release certificate from the keystore (`keytool -list -v -keystore foliumnotes-release.jks`,
-  the SHA256 line, with colons removed or kept, since the workflow strips them) and set it as the repository variable.
-- After that: re-run the failed release run (or delete and re-push the tag). The tag stays on `c36ed56` unless the
-  owner asks otherwise. Then run the "Verifying a release" checks above and record the results here.
+Released 2026-12-30 (UTC). Tag `v1.0.0` on `38dda39` (the `main` commit after PR #34, D161). Release run `52728425658`: success on all steps.
+
+Attempts before the release (all failed at the verification step, nothing was published):
+
+- `52680210877` on `c36ed56`: `RELEASE_CERT_SHA256` was empty. The owner then set it.
+- `52724782101` on `d49b058`: the permission allow-list rejected `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. Approved in D161.
+- A release run on `38dda39` before PR #34 would also have failed: the certificate digest parser read an empty value (`apksigner` 37 prints `V2 Signer:`). Fixed in D161.
+
+The tag was moved to each new `main` commit, because the workflow and `check_apk.sh` come from the tagged commit. Nothing was published by the failed runs.
+
+### Verification (outputs pasted)
+
+1. SHA-256 of the APK matches `apkSha256` in `version.json`:
+
+   ```
+   $ sha256sum FoliumNotes.apk
+   b160307896e79eab26e836b44b5602f161187ce5116fed52a7f1fd9304c41f2c  FoliumNotes.apk
+   $ cat version.json
+   {"versionCode": 10000, "versionName": "1.0.0", "apkSha256": "b160307896e79eab26e836b44b5602f161187ce5116fed52a7f1fd9304c41f2c", "minSdk": 29, "releasedAt": "2026-12-30T10:16:39Z"}
+   ```
+
+   Match.
+
+2. Signing certificate. `RELEASE_CERT_SHA256` is compared inside release step 12 (run `52728425658`), after the value is normalized (colons and whitespace removed, lowercase hex). That step passed, and the APK's signer digest is:
+
+   ```
+   Verifies: true
+   V2 scheme: true, V3 scheme: false
+   Signer #1 certificate DN: CN=gold
+   Signer #1 certificate SHA-256 digest: 46fbc1c3bbcedbe0be7df8116b2f1af4cdc323946dc358edd6fe4d96f81e7dd9
+   ```
+
+   This was printed with the `apksig` 9.5.3 library (the library behind `apksigner`), because the Android build-tools archive is not reachable from the sandbox. The CI `apksigner` step printed the same digest.
+
+3. README link `https://github.com/ianthella/FoliumNotes/releases/latest/download/FoliumNotes.apk` returns HTTP 200, content type `application/vnd.android.package-archive`, 3,649,342 bytes. Its SHA-256 is `b160307896e79eab26e836b44b5602f161187ce5116fed52a7f1fd9304c41f2c`, the same as step 1.
+
+4. Release assets (exactly these four): `FoliumNotes.apk` (3,649,342 bytes), `version.json` (192 bytes), `FoliumNotes.sbom.json` (907,624 bytes), `mapping.txt` (39,042,516 bytes). The release is not a draft or prerelease.
+
+Owner: `RELEASE_CERT_SHA256` has to match the keystore's certificate. The owner should check the value against `keytool -list -v` on the keystore.
