@@ -65,9 +65,19 @@ No animation runs off-screen.
 
 ## Part E review results
 
-Run and head are recorded in docs/STATUS.md. Checks are automated where a test can judge them.
+Status: provisional. The owner has not yet reviewed the screenshots. Run 52676152043 (head `52e14e3`) is the evidence.
 
-- Forbidden-defaults check: `ForbiddenDefaultsTest` (unit tests), D153. Visual review: the owner reviews each screenshot.
-- Touch targets and labels: `DesignReviewBase.checkChrome` on every captured screen, D155. Each result is logged under
-  `DESIGN_CHECK`, with the per-screen totals in `checks.txt` next to the screenshots.
+- Screenshots: 44 PNGs (11 screens x phone and tablet x light and dark) and four `checks.txt` files. They are in the CI
+  artifact `instrumented-test-results` under `FoliumDesignReview/`, not in the repository and not in the app (D160).
+  The artifact is kept 14 days.
+- Screens: library (long titles, many notes), note (long title), PDF note (200 pages), page list (empty and with
+  pages), settings, report composer (empty, errors, long text), suggestion composer (empty, long text). Empty states are
+  covered for note, page list, report, and suggestion.
+- Touch targets and labels: every clickable element on every screen is 48 dp or larger in both directions and has a
+  label. The 28 design-review cases passed, with 0 failures in each `checks.txt` (D155, D157).
+- Forbidden defaults: `ForbiddenDefaultsTest` passed (D153). Visual review by the agent covered four screenshots
+  (phone library, phone note, tablet report errors, phone settings). No forbidden default was seen in them. The
+  owner should review the other 40.
+- Known layout issues, not yet fixed: on the phone library the three bottom buttons wrap their labels onto two lines;
+  on the phone note the colour row is partly below the fold.
 - Copy and typography changes from the check are recorded as D156.
