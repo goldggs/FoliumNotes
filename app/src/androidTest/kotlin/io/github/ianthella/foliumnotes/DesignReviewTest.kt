@@ -1,8 +1,10 @@
 package io.github.ianthella.foliumnotes
 
 import android.app.UiAutomation
+import android.content.ContentValues
 import android.graphics.Bitmap
 import android.os.ParcelFileDescriptor
+import android.provider.MediaStore
 import android.util.Log
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -68,6 +70,7 @@ abstract class DesignReviewBase(
     fun removeNotesAddedByThisTest() {
         removeAppLibraryNotes(context, TITLE_PREFIX)
         File(shots, "checks.txt").writeText(report.toString())
+        publish("checks.txt", "text/plain", report.toString().toByteArray())
         // The job log carries the per-element results (D145, D155), and this line says where the PNGs went.
         Log.i(TAG, "folder ${shots.absolutePath} exists=${shots.exists()} files=${shots.listFiles()?.size ?: -1}")
     }
@@ -169,11 +172,50 @@ abstract class DesignReviewBase(
         compose.waitForIdle()
     }
 
+    /**
+     * Copies a result to shared Downloads (MediaStore, minSdk 29). The connected-test task uninstalls the app after the
+     * run, which removes its external files folder, so CI pulls these from Download/FoliumDesignReview instead (D160).
+     */
+    private fun publish(
+        name: String,
+        mime: String,
+        bytes: ByteArray,
+    ) {
+        val resolver = context.contentResolver
+        val relative = "Download/FoliumDesignReview/$variant"
+        val where = "${MediaStore.MediaColumns.DISPLAY_NAME}=? AND ${MediaStore.MediaColumns.RELATIVE_PATH}=?"
+        resolver.delete(MediaStore.Downloads.EXTERNAL_CONTENT_URI, where, arrayOf(name, "$relative/"))
+        val values =
+            ContentValues().apply {
+                put(MediaStore.MediaColumns.DISPLAY_NAME, name)
+                put(MediaStore.MediaColumns.MIME_TYPE, mime)
+                put(MediaStore.MediaColumns.RELATIVE_PATH, relative)
+            }
+        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+        if (uri == null) {
+            Log.e(TAG, "publish failed for $name")
+            return
+        }
+        resolver.openOutputStream(uri)?.use { it.write(bytes) }
+        Log.i(TAG, "published $relative/$name bytes=${bytes.size}")
+    }
+
     private fun shot(name: String) {
         compose.waitForIdle()
         val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
         val file = File(shots, "$name.png")
-        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val png =
+            java.io
+                .ByteArrayOutputStream()
+                .also {
+                    bitmap.compress(
+                        Bitmap.CompressFormat.PNG,
+                        100,
+                        it,
+                    )
+                }.toByteArray()
+        file.writeBytes(png)
+        publish("$name.png", "image/png", png)
         Log.i(TAG, "shot ${file.name} bytes=${file.length()}")
     }
 

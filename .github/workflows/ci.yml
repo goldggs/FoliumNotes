@@ -103,19 +103,10 @@ jobs:
             cat screenshots/design-checks.log | head -c 60000 || true
             echo "===== Performance measurements (emulator, debug build) ====="
             cat screenshots/perf-measurements.log || true
-            # adb pull cannot read Android/data on this image (run 52671681401). The debug build is debuggable,
-            # so run-as copies the screenshot folder out of the app sandbox (D160).
-            # tar through run-as failed silently in run 52673472883, so each file is listed and copied with cat (D160).
-            adb shell run-as io.github.ianthella.foliumnotes find files/screenshots -type f > shots-list.txt 2> shots-err.txt || true
-            echo "run-as listing: $(grep -c . shots-list.txt) files"; head -3 shots-err.txt || true
-            tr -d '\r' < shots-list.txt | while read -r f; do
-              case "$f" in *.png|*.txt) ;; *) continue ;; esac
-              dest="screenshots/${f#files/screenshots/}"
-              mkdir -p "$(dirname "$dest")"
-              adb exec-out run-as io.github.ianthella.foliumnotes cat "$f" > "$dest" || echo "copy failed: $f"
-            done
-            adb pull /sdcard/Android/data/io.github.ianthella.foliumnotes/files/screenshots screenshots/ || true
-            echo "PNG files copied: $(find screenshots -name '*.png' | wc -l)"
+            # The design review writes PNGs and checks.txt to shared Downloads (MediaStore), because the connected-test
+            # task uninstalls the app, and its Android/data folder with it (D160). Pull them while the emulator is up.
+            adb pull /sdcard/Download/FoliumDesignReview screenshots/ || echo "design review pull failed"
+            echo "Design review PNG files: $(find screenshots/FoliumDesignReview -name '*.png' 2>/dev/null | wc -l)"
             exit $(cat gradle-exit.txt)
       - name: Upload instrumented test results (XML and HTML) when a test fails
         if: always()
