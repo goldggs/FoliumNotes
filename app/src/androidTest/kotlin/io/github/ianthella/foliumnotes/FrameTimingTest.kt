@@ -133,15 +133,18 @@ private fun assertFrameGate(
     scenario: String,
     stats: FrameStats,
 ) {
-    assertWithMessage("$scenario: too few frames to judge (${stats.count}, need $MIN_FRAMES)")
+    val numbers =
+        "$scenario frames=${stats.count} median_ms=${fmt(stats.medianMs)} p95_ms=${fmt(stats.p95Ms)} " +
+            "max_ms=${fmt(stats.maxMs)} janky_pct=${fmt(stats.jankPercent)}"
+    assertWithMessage("$numbers: too few frames to judge (need $MIN_FRAMES)")
         .that(stats.count)
         .isAtLeast(MIN_FRAMES)
-    assertWithMessage(
-        "$scenario p95 frame ${fmt(stats.p95Ms)} ms, gate ${fmt(P95_GATE_MS)} ms (median ${fmt(stats.medianMs)} ms)",
-    ).that(stats.p95Ms).isAtMost(P95_GATE_MS)
-    assertWithMessage(
-        "$scenario janky frames ${fmt(stats.jankPercent)} percent, gate ${fmt(JANKY_GATE_PERCENT)} percent",
-    ).that(stats.jankPercent).isAtMost(JANKY_GATE_PERCENT)
+    assertWithMessage("$numbers: janky frames over ${fmt(JANKY_GATE_PERCENT)} percent")
+        .that(stats.jankPercent)
+        .isAtMost(JANKY_GATE_PERCENT)
+    assertWithMessage("$numbers: p95 over ${fmt(P95_GATE_MS)} ms")
+        .that(stats.p95Ms)
+        .isAtMost(P95_GATE_MS)
 }
 
 /**
