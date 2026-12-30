@@ -35,6 +35,7 @@ import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -79,6 +80,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.ianthella.foliumnotes.core.designsystem.FoliumIconButton
+import io.github.ianthella.foliumnotes.core.designsystem.FoliumSpacing
 import io.github.ianthella.foliumnotes.core.ink.InkColors
 import io.github.ianthella.foliumnotes.core.ink.InkPage
 import io.github.ianthella.foliumnotes.core.ink.PageGeometry
@@ -665,7 +667,11 @@ private fun PageSheet(
     viewModel: EditorViewModel,
     onDelete: (Int) -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = viewModel::closePageList) {
+    // The drag handle is 48 dp wide, so its touch area meets the 48 dp rule (D157).
+    ModalBottomSheet(
+        onDismissRequest = viewModel::closePageList,
+        dragHandle = { BottomSheetDefaults.DragHandle(width = FoliumSpacing.touchTarget) },
+    ) {
         Text(
             text = stringResource(R.string.pages_title),
             style = MaterialTheme.typography.titleMedium,

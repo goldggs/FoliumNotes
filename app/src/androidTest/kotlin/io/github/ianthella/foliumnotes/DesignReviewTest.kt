@@ -119,7 +119,7 @@ abstract class DesignReviewBase(
         shot("report-empty")
         checkChrome("report-empty")
 
-        compose.onNodeWithText(string("report_send")).performClick()
+        compose.onNodeWithText(string("report_preview")).performClick()
         compose.waitForIdle()
         shot("report-errors")
         checkChrome("report-errors")
