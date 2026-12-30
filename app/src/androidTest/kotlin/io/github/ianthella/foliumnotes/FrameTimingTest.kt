@@ -64,7 +64,7 @@ class PdfFrameTimingTest {
 
     @Test
     fun twoHundredPagePdfPansAndZoomsAtSixtyFrames() {
-        openLibraryNote(pdf.note.title)
+        compose.openLibraryNote(pdf.note.title)
         val stats = measurePanAndZoom(compose, compose.activity.window)
         assertFrameGate("pdf200", stats)
     }
@@ -99,7 +99,7 @@ private fun measurePanAndZoom(
     val recorder = FrameRecorder(window)
     recorder.start()
     try {
-        panAndZoom(compose)
+        compose.panAndZoom()
     } finally {
         compose.waitForIdle()
     }
