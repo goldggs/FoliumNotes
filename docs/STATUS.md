@@ -4,12 +4,12 @@
 
 - Part A (package rename to `io.github.ianthella.foliumnotes`): done. PR #29 squash-merged to `main` as `f035058`. CI run `52646326123` green on all five jobs.
 - Part B (reference images and brand mentions removed): done in PR #29. Repository-wide search returns zero matches for the old ID and the brand names in tracked files. Git history is not rewritten (D142).
-- Part C (measured performance): PR #30 (`final/c-performance`), head `b81ab31`, CI run `52661601401` green on all five jobs. Measured values and the emulator profile are in `docs/PERFORMANCE.md`. Gates: frame count (at least 60) on every run; janky share 5% only with `frameGate=true` on the reference device (D151); stroke regression gate on every run (D150). Soak: manual run `52656853320` passed (30.4 minutes, growth -0.10 MB). Decisions D146 to D151. Disclosed in the final report: the frame gate changed twice (D146 and D151).
-- Part D (dependency suppressions D139 and D140, expiry 2027-06-30): approved; recheck at release.
+- Part C (measured performance): PR #30 squash-merged to `main` as `08379f0` (head `74e9cfc`, CI run `52662695637` green on all five jobs). Measured values and the emulator profile are in `docs/PERFORMANCE.md`. Gates: frame count (at least 60) on every run; janky share 5% only with `frameGate=true` on the reference device (D151); stroke regression gate on every run (D150). Soak: manual run `52656853320` passed (30.4 minutes, growth -0.10 MB). Decisions D146 to D151. Disclosed in the final report: the frame gate changed twice (D146 and D151).
+- Part D (dependency suppressions D139 and D140, expiry 2027-06-30): recheck recorded as D152 in PR for branch `final/d-suppressions`. 23 explicit CVE entries, unchanged. Recheck repeats at release.
 - Part E (design pass with screenshot tests): not started. Phase 9 notes on `phase/09-design-pass` are superseded.
 - Part F (release v1.0.0): not started.
 
-Next step: squash-merge PR #30 into `main`, then start Part D recheck, then Part E on a new branch cut from `main`.
+Next step: merge the Part D PR, then start Part E on a new branch cut from `main`.
 
 Last updated on branch `phase/06-update`, head `be5d901`. Phase 6 (update check and verified install) is complete on this branch. Pull request #25 is a draft. CI on `be5d901` is green: build, lint, unit tests, detekt, instrumented emulator tests, and the signing dry run (run `52579722457`). Merge into `main` follows this update.
 
