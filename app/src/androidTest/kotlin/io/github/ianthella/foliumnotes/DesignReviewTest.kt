@@ -68,6 +68,8 @@ abstract class DesignReviewBase(
     fun removeNotesAddedByThisTest() {
         removeAppLibraryNotes(context, TITLE_PREFIX)
         File(shots, "checks.txt").writeText(report.toString())
+        // The job log carries the per-element results (D145, D155), and this line says where the PNGs went.
+        Log.i(TAG, "folder ${shots.absolutePath} exists=${shots.exists()} files=${shots.listFiles()?.size ?: -1}")
     }
 
     @Test
@@ -170,7 +172,9 @@ abstract class DesignReviewBase(
     private fun shot(name: String) {
         compose.waitForIdle()
         val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
-        File(shots, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val file = File(shots, "$name.png")
+        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        Log.i(TAG, "shot ${file.name} bytes=${file.length()}")
     }
 
     /** Every clickable element must be 48 dp or larger in both directions and must have a label. */
@@ -200,6 +204,7 @@ abstract class DesignReviewBase(
             if (label == null) failures += "no label: $line"
         }
         report.appendLine("$variant $screen: ${nodes.size} clickable, ${failures.size} failures")
+        Log.i(TAG, "$variant $screen: ${nodes.size} clickable, ${failures.size} failures")
         assertWithMessage("$variant $screen: touch targets and labels").that(failures).isEmpty()
     }
 
