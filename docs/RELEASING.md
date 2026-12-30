@@ -52,8 +52,7 @@ Released 2026-12-30 (UTC). Tag `v1.0.0` on `38dda39` (the `main` commit after PR
 Attempts before the release (all failed at the verification step, nothing was published):
 
 - `52680210877` on `c36ed56`: `RELEASE_CERT_SHA256` was empty. The owner then set it.
-- `52724782101` on `d49b058`: the permission allow-list rejected `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. Approved in D161.
-- A release run on `38dda39` before PR #34 would also have failed: the certificate digest parser read an empty value (`apksigner` 37 prints `V2 Signer:`). Fixed in D161.
+- `52724782101` on `d49b058`: the permission list passed (the `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` entry was already on the allow-list, now recorded in D161). The step failed because the certificate digest parser read an empty value: `apksigner` 37 prints `V2 Signer:` lines, not `Signer #1`. Fixed in PR #34 (D161).
 
 The tag was moved to each new `main` commit, because the workflow and `check_apk.sh` come from the tagged commit. Nothing was published by the failed runs.
 
