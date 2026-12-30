@@ -93,6 +93,10 @@ jobs:
             mkdir -p screenshots
             # PDF render timing, written by PdfFixtureTest to logcat (tag PDF_TIMING).
             adb logcat -d -s PDF_TIMING > screenshots/pdf-timing.log || true
+            # Every measured value (frame timing, stroke latency, PDF render) is printed into this job log (D145).
+            adb logcat -d -s PERF_FRAMES:I STROKE_LATENCY:I PDF_TIMING:I > screenshots/perf-measurements.log || true
+            echo "===== Performance measurements (emulator, debug build) ====="
+            cat screenshots/perf-measurements.log || true
             adb pull /sdcard/Android/data/io.github.ianthella.foliumnotes/files/screenshots screenshots/ || true
             exit $status
       - name: Upload instrumented test results (XML and HTML) when a test fails
