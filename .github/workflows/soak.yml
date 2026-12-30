@@ -5,6 +5,11 @@ on:
   schedule:
     - cron: "20 1 * * *"
   workflow_dispatch:
+    inputs:
+      soakMinutes:
+        description: "Soak length in minutes (D149)"
+        required: false
+        default: "30"
 
 permissions:
   contents: read
@@ -42,7 +47,7 @@ jobs:
           script: |
             ./gradlew connectedDebugAndroidTest \
               -Pandroid.testInstrumentationRunnerArguments.class=io.github.ianthella.foliumnotes.MemorySoakTest \
-              -Pandroid.testInstrumentationRunnerArguments.soakMinutes=30 \
+              -Pandroid.testInstrumentationRunnerArguments.soakMinutes=${{ inputs.soakMinutes || '30' }} \
               --stacktrace
             status=$?
             adb logcat -d -s MEMORY_SOAK > soak-samples.log || true

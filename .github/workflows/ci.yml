@@ -87,6 +87,8 @@ jobs:
           arch: x86_64
           target: google_apis
           script: |
+            # D148: the dump below must run even when a test fails, so the script does not stop at the Gradle exit.
+            set +e
             ./gradlew connectedDebugAndroidTest -x :benchmark:connectedDebugAndroidTest --stacktrace
             status=$?
             # Review screenshots the editor tests save to the app's external files folder.
