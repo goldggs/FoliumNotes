@@ -105,7 +105,15 @@ jobs:
             cat screenshots/perf-measurements.log || true
             # adb pull cannot read Android/data on this image (run 52671681401). The debug build is debuggable,
             # so run-as copies the screenshot folder out of the app sandbox (D160).
-            adb exec-out run-as io.github.ianthella.foliumnotes tar -c -C files screenshots | tar -x -C . || echo "run-as copy failed"
+            # tar through run-as failed silently in run 52673472883, so each file is listed and copied with cat (D160).
+            adb shell run-as io.github.ianthella.foliumnotes find files/screenshots -type f > shots-list.txt 2> shots-err.txt || true
+            echo "run-as listing: $(grep -c . shots-list.txt) files"; head -3 shots-err.txt || true
+            tr -d '\r' < shots-list.txt | while read -r f; do
+              case "$f" in *.png|*.txt) ;; *) continue ;; esac
+              dest="screenshots/${f#files/screenshots/}"
+              mkdir -p "$(dirname "$dest")"
+              adb exec-out run-as io.github.ianthella.foliumnotes cat "$f" > "$dest" || echo "copy failed: $f"
+            done
             adb pull /sdcard/Android/data/io.github.ianthella.foliumnotes/files/screenshots screenshots/ || true
             echo "PNG files copied: $(find screenshots -name '*.png' | wc -l)"
             exit $(cat gradle-exit.txt)
