@@ -14,13 +14,33 @@ Budgets come from spec section 10. Each row names the gate that enforces it and 
 | Metric | Target | Gate | Where it runs | Status |
 | --- | --- | --- | --- | --- |
 | Cold start to interactive library | 1.5 s or less | Macrobenchmark `StartupBenchmark` (`:benchmark`), median of `timeToInitialDisplayMs`, via `scripts/check_startup.py` | Macrobenchmark CI job (emulator, trend only) | Enforced on the emulator. Last green run: median 674 ms (run 52629618253). Reference device pending. |
-| Stroke latency, input to idle | 16 ms or less | `StrokeLatencyTest`. Logged on every run. Gated only with `strokeGate=true`. | Instrumented job (logs); reference device (gate) | Logged; gate waits for the reference device |
-| Canvas frame rate during pan and zoom | 60 fps | Macrobenchmark frame timing | Not yet added (see Open items) | Open |
-| PDF pan and zoom, 200-page PDF | 60 fps, no jank | Macrobenchmark on `pages200.pdf` | Not yet added (see Open items) | Open |
-| Memory, large open note | 200 MB or less, no growth over 30 minutes | `MemorySoakTest` (Java heap, sampled every 10 cycles) | Nightly `soak.yml` only | Wired; first nightly run pending |
+| Stroke latency, input to idle | 16 ms or less | `StrokeLatencyTest`. Every run: regression gate, median at most 1.5 times the emulator baseline of 66.81 ms (D150). With `strokeGate=true`: 16 ms gate. | Instrumented job (regression gate on emulator); reference device (16 ms gate) | Regression gate enforced on the emulator. 16 ms gate waits for the reference device. |
+| Canvas frame rate during pan and zoom | 60 fps, janky frames at most 5% | `CanvasFrameTimingTest` (FrameMetrics, real-time touch, 200 strokes). Janky = frame over 25 ms (D146). | Instrumented job (emulator) | Enforced on the emulator. Measured values below. |
+| PDF pan and zoom, 200-page PDF | 60 fps, janky frames at most 5% | `PdfFrameTimingTest` on `pages200.pdf` (same gate as the canvas) | Instrumented job (emulator) | Enforced on the emulator. Measured values below. |
+| Memory, large open note | 200 MB or less, no growth over 30 minutes | `MemorySoakTest` (Java heap, sampled every 10 cycles) | `soak.yml`: nightly and manual trigger (`soakMinutes`, default 30, D149) | Manual 30-minute run recorded below when it completes |
 | Library scale | 5,000 notes listed and searched | `LibraryIndexTest.fiveThousandNotesListAndSearchThroughTheIndex` (load under 15 s, search under 2 s) | Instrumented job | Passing in CI |
 | Release APK size | 25 MB or less | `scripts/check_apk.sh` | CI build job and release workflow | Enforced |
 | Battery: no wake locks, no background work | None | `PolicyScanTest.noBackgroundWorkIsScheduled`, manifest check in `check_apk.sh` | Unit tests and CI build job | Enforced |
+
+## Measured values (emulator)
+
+Profile: CI emulator (Android 14, API 34, google_apis x86_64, software rendering), debug build, from instrumented run
+52653588571 on commit `567bffd` (branch `final/c-performance`). These are the numbers the gates use on this profile.
+They are not the reference-device figures. The values are also in the job log (D145) and in the test-results artifact.
+
+| Measurement | Frames or samples | Median | p95 | Max | Janky | Gate result |
+| --- | --- | --- | --- | --- | --- | --- |
+| Canvas pan and zoom (200 strokes) | 647 frames | 16.82 ms | 16.98 ms | 100.28 ms | 4.02% | Pass (5% gate); one stall of about 100 ms |
+| PDF pan and zoom (200-page PDF) | 648 frames | 16.80 ms | 16.84 ms | 16.92 ms | 0.00% | Pass |
+| PDF render, 200 pages (`PdfFixtureTest`) | 200 pages | 3 ms | 7 ms | 34 ms | not applicable | Pass (median 150 ms, p95 400 ms gates) |
+| Stroke input to idle (`StrokeLatencyTest`, software proxy) | 30 strokes | 66.81 ms | 100.80 ms | not recorded | not applicable | Regression gate only (limit 100.2 ms, D150) |
+
+The emulator paces frames at about 16.8 ms, so a strict 16.67 ms frame gate fails on every run. That is why the
+janky threshold is 25 ms and the p95 is recorded but not asserted (D146). The stroke numbers are a software proxy
+and do not include the digitizer or the panel.
+
+Earlier attempt (run 52652382492, before the threshold change) with the same measurements: 648 frames per scenario,
+median 16.83 ms and 16.86 ms, janky 84.88% and 90.28% at the strict 16.67 ms line. Those values are why D146 changed.
 
 ## Other quality gates
 
@@ -43,7 +63,6 @@ Budgets come from spec section 10. Each row names the gate that enforces it and 
 
 ## Open items
 
-- Canvas frame timing and PDF frame timing (60 fps pan and zoom, 200-page PDF). The `:benchmark` module has startup only.
 - Reference device recorded here, and `strokeGate=true` enabled for that device. Owner step: the device must be physically available.
-- First nightly soak run recorded, with its numbers, in `docs/STATUS.md`.
+- 30-minute soak numbers recorded in this file from the manual `soak.yml` run (see the measured values table once added).
 - Emulator startup numbers are a trend gate only. They are not the spec's reference-device figure.
