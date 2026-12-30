@@ -18,7 +18,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
@@ -43,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import io.github.ianthella.foliumnotes.core.data.AppSettings
 import io.github.ianthella.foliumnotes.core.data.ThemeMode
+import io.github.ianthella.foliumnotes.core.designsystem.FoliumIconButton
 import io.github.ianthella.foliumnotes.core.ink.PenType
 import io.github.ianthella.foliumnotes.core.update.UpdateState
 
@@ -188,7 +188,7 @@ internal fun SettingsContent(
             TopAppBar(
                 title = { Text(stringResource(R.string.settings_title)) },
                 navigationIcon = {
-                    IconButton(onClick = actions.onBack) {
+                    FoliumIconButton(onClick = actions.onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back))
                     }
                 },
@@ -281,14 +281,14 @@ private fun AboutSection(
     InfoRow(stringResource(R.string.about_version), info.versionName)
     InfoRow(stringResource(R.string.about_build), info.build)
     InfoRow(stringResource(R.string.about_license), stringResource(R.string.about_license_value))
-    TextButton(onClick = actions.onCheckUpdate, modifier = Modifier.padding(horizontal = 8.dp)) {
+    TextButton(onClick = actions.onCheckUpdate, modifier = Modifier.padding(horizontal = 8.dp).heightIn(min = 48.dp)) {
         Text(stringResource(R.string.settings_check_update))
     }
     updateStatus(update)?.let { Text(it, modifier = Modifier.padding(horizontal = 16.dp)) }
-    TextButton(onClick = actions.onSource, modifier = Modifier.padding(horizontal = 8.dp)) {
+    TextButton(onClick = actions.onSource, modifier = Modifier.padding(horizontal = 8.dp).heightIn(min = 48.dp)) {
         Text(stringResource(R.string.about_source))
     }
-    TextButton(onClick = actions.onLicenses, modifier = Modifier.padding(horizontal = 8.dp)) {
+    TextButton(onClick = actions.onLicenses, modifier = Modifier.padding(horizontal = 8.dp).heightIn(min = 48.dp)) {
         Text(stringResource(R.string.about_licenses))
     }
 }

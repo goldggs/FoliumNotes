@@ -89,7 +89,8 @@ abstract class DesignReviewBase(
         shot("note-empty")
         checkChrome("note-empty")
 
-        compose.onAllNodesWithText(string("action_pages")).onFirst().performClick()
+        compose.onNodeWithContentDescription(string("action_more")).performClick()
+        compose.onNodeWithText(string("action_pages")).performClick()
         compose.waitForIdle()
         shot("page-list")
         checkChrome("page-list")
@@ -114,6 +115,7 @@ abstract class DesignReviewBase(
         openSettings()
         compose.onNodeWithText(string("feedback_report")).performScrollTo().performClick()
         compose.waitUntilAtLeastOneExists(hasText(string("report_title")), PAGE_LOAD_TIMEOUT_MS)
+        compose.waitUntilAtLeastOneExists(hasSetTextAction(), PAGE_LOAD_TIMEOUT_MS)
         shot("report-empty")
         checkChrome("report-empty")
 
@@ -128,6 +130,7 @@ abstract class DesignReviewBase(
         openSettings()
         compose.onNodeWithText(string("feedback_report")).performScrollTo().performClick()
         compose.waitUntilAtLeastOneExists(hasText(string("report_title")), PAGE_LOAD_TIMEOUT_MS)
+        compose.waitUntilAtLeastOneExists(hasSetTextAction(), PAGE_LOAD_TIMEOUT_MS)
         typeLong()
         shot("report-long")
         checkChrome("report-long")
@@ -138,6 +141,7 @@ abstract class DesignReviewBase(
         openSettings()
         compose.onNodeWithText(string("feedback_suggest")).performScrollTo().performClick()
         compose.waitUntilAtLeastOneExists(hasText(string("suggest_title")), PAGE_LOAD_TIMEOUT_MS)
+        compose.waitUntilAtLeastOneExists(hasSetTextAction(), PAGE_LOAD_TIMEOUT_MS)
         shot("suggestion-empty")
         checkChrome("suggestion-empty")
 

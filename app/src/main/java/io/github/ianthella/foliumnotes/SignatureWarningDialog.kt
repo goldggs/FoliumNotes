@@ -14,7 +14,9 @@ fun SignatureWarningDialog(onDismiss: () -> Unit) {
         title = { Text(stringResource(R.string.signature_warning_title)) },
         text = { Text(stringResource(R.string.signature_warning_body)) },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.signature_warning_ok)) }
+            TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = onDismiss) {
+                Text(stringResource(R.string.signature_warning_ok))
+            }
         },
     )
 }

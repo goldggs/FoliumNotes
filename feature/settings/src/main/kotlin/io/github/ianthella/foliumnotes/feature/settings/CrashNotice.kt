@@ -24,10 +24,14 @@ public fun CrashNotice(
         onDismissRequest = {},
         text = { Text(text = stringResource(R.string.crash_notice)) },
         confirmButton = {
-            TextButton(onClick = onReview) { Text(stringResource(R.string.crash_review)) }
+            TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = onReview) {
+                Text(stringResource(R.string.crash_review))
+            }
         },
         dismissButton = {
-            TextButton(onClick = viewModel::dismiss) { Text(stringResource(R.string.crash_dismiss)) }
+            TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = viewModel::dismiss) {
+                Text(stringResource(R.string.crash_dismiss))
+            }
         },
     )
 }
