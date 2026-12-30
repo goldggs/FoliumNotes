@@ -2,20 +2,21 @@ package io.github.ianthella.foliumnotes
 
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.view.FrameMetrics
+import android.view.InputDevice
+import android.view.MotionEvent
 import android.view.Window
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.pinch
-import androidx.compose.ui.test.swipe
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.google.common.truth.Truth.assertWithMessage
 import io.github.ianthella.foliumnotes.feature.editor.INK_CANVAS_TAG
+import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -36,10 +37,15 @@ class CanvasFrameTimingTest {
     @get:Rule
     val compose = createAndroidComposeRule<MainActivity>()
 
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+
+    /** The note this test adds to the shared library is removed afterwards, as the other library tests do. */
+    @After
+    fun removeTheNote() = removeAppLibraryNotes(context, TITLE_PREFIX)
+
     @Test
     fun canvasWithManyStrokesPansAndZoomsAtSixtyFrames() {
-        val context = InstrumentationRegistry.getInstrumentation().targetContext
-        compose.createNoteAndOpen(context, "Frames ${UUID.randomUUID()}")
+        compose.createNoteAndOpen(context, "$TITLE_PREFIX${UUID.randomUUID()}")
         repeat(MANY_STROKES) { index ->
             val y = 150f + (index % 40) * 9f
             compose.mouseStroke(from = Offset(60f, y), to = Offset(340f, y + 4f))
@@ -51,6 +57,7 @@ class CanvasFrameTimingTest {
 
     private companion object {
         const val MANY_STROKES = 200
+        const val TITLE_PREFIX = "Frames "
     }
 }
 
@@ -61,6 +68,14 @@ class PdfFrameTimingTest {
 
     @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
+
+    /** The imported PDF is removed from the shared library afterwards. */
+    @After
+    fun removeTheNote() {
+        runCatching { pdf.note.id }.getOrNull()?.let {
+            removeAppLibraryNote(InstrumentationRegistry.getInstrumentation().targetContext, it)
+        }
+    }
 
     @Test
     fun twoHundredPagePdfPansAndZoomsAtSixtyFrames() {
@@ -129,39 +144,113 @@ private fun assertFrameGate(
     ).that(stats.jankPercent).isAtMost(JANKY_GATE_PERCENT)
 }
 
-/** Pans the canvas with one finger and pinch-zooms it in and out. Each gesture is followed by an idle wait. */
+/**
+ * Pans the canvas with one finger and pinch-zooms it in and out. The touches are injected in real time (about 60
+ * events a second), so the window draws real frames while they happen. The Compose test input delivers its events
+ * without real-time frames, so it cannot be used for this measurement.
+ */
 private fun ComposeTestRule.panAndZoom() {
-    val size = canvasSize()
-    val centre = Offset(size.width / 2f, size.height / 2f)
+    val centre = onNodeWithTag(INK_CANVAS_TAG).fetchSemanticsNode().boundsInWindow.center
     repeat(PAN_ROUNDS) {
-        onNodeWithTag(INK_CANVAS_TAG).performTouchInput { swipe(centre, centre + Offset(-PAN_PX, 0f), 300L) }
-        waitForIdle()
-        onNodeWithTag(INK_CANVAS_TAG).performTouchInput { swipe(centre, centre + Offset(0f, -PAN_PX), 300L) }
-        waitForIdle()
+        realTouch(listOf(centre to centre + Offset(-PAN_PX, 0f)), GESTURE_MS)
+        realTouch(listOf(centre to centre + Offset(0f, -PAN_PX)), GESTURE_MS)
     }
     repeat(ZOOM_ROUNDS) {
-        onNodeWithTag(INK_CANVAS_TAG).performTouchInput {
-            pinch(
-                start0 = centre + Offset(-40f, 0f),
-                end0 = centre + Offset(-150f, 0f),
-                start1 = centre + Offset(40f, 0f),
-                end1 = centre + Offset(150f, 0f),
-                durationMillis = 400L,
-            )
-        }
-        waitForIdle()
-        onNodeWithTag(INK_CANVAS_TAG).performTouchInput {
-            pinch(
-                start0 = centre + Offset(-150f, 0f),
-                end0 = centre + Offset(-40f, 0f),
-                start1 = centre + Offset(150f, 0f),
-                end1 = centre + Offset(40f, 0f),
-                durationMillis = 400L,
-            )
-        }
-        waitForIdle()
+        realTouch(
+            listOf(
+                centre + Offset(-40f, 0f) to centre + Offset(-150f, 0f),
+                centre + Offset(40f, 0f) to centre + Offset(150f, 0f),
+            ),
+            GESTURE_MS,
+        )
+        realTouch(
+            listOf(
+                centre + Offset(-150f, 0f) to centre + Offset(-40f, 0f),
+                centre + Offset(150f, 0f) to centre + Offset(40f, 0f),
+            ),
+            GESTURE_MS,
+        )
     }
 }
+
+/**
+ * Injects one gesture with one or two fingers. Each path is a finger from its start point to its end point. Fingers go
+ * down one after another, move together in real time, and lift in reverse order.
+ */
+private fun realTouch(
+    paths: List<Pair<Offset, Offset>>,
+    durationMs: Long,
+) {
+    val instrumentation = InstrumentationRegistry.getInstrumentation()
+    val downTime = SystemClock.uptimeMillis()
+
+    fun send(
+        action: Int,
+        count: Int,
+        fraction: Float,
+    ) {
+        val properties =
+            Array(count) { index ->
+                MotionEvent.PointerProperties().apply {
+                    id = index
+                    toolType = MotionEvent.TOOL_TYPE_FINGER
+                }
+            }
+        val coords =
+            Array(count) { index ->
+                val (from, to) = paths[index]
+                MotionEvent.PointerCoords().apply {
+                    x = from.x + (to.x - from.x) * fraction
+                    y = from.y + (to.y - from.y) * fraction
+                    pressure = 1f
+                    size = 1f
+                }
+            }
+        val event =
+            MotionEvent.obtain(
+                downTime,
+                SystemClock.uptimeMillis(),
+                action,
+                count,
+                properties,
+                coords,
+                0,
+                0,
+                1f,
+                1f,
+                0,
+                0,
+                InputDevice.SOURCE_TOUCHSCREEN,
+                0,
+            )
+        instrumentation.sendPointerSync(event)
+        event.recycle()
+    }
+
+    paths.indices.forEach { index ->
+        send(pointerAction(index, down = true), index + 1, 0f)
+    }
+    val steps = (durationMs / STEP_MS).toInt().coerceAtLeast(1)
+    repeat(steps) { step ->
+        SystemClock.sleep(STEP_MS)
+        send(MotionEvent.ACTION_MOVE, paths.size, (step + 1).toFloat() / steps)
+    }
+    paths.indices.reversed().forEach { index ->
+        send(pointerAction(index, down = false), index + 1, 1f)
+    }
+}
+
+/** The MotionEvent action for the finger at [index]: the first finger uses plain DOWN and UP. */
+private fun pointerAction(
+    index: Int,
+    down: Boolean,
+): Int =
+    when {
+        index == 0 && down -> MotionEvent.ACTION_DOWN
+        index == 0 -> MotionEvent.ACTION_UP
+        down -> MotionEvent.ACTION_POINTER_DOWN or (index shl MotionEvent.ACTION_POINTER_INDEX_SHIFT)
+        else -> MotionEvent.ACTION_POINTER_UP or (index shl MotionEvent.ACTION_POINTER_INDEX_SHIFT)
+    }
 
 /** Collects the window's frame durations on the main thread. */
 private class FrameRecorder(
@@ -189,6 +278,8 @@ private const val TAG = "PERF_FRAMES"
 private const val NANOS_PER_MILLI = 1_000_000.0
 private const val PAN_PX = 300f
 private const val PAN_ROUNDS = 12
+private const val GESTURE_MS = 300L
+private const val STEP_MS = 16L
 private const val ZOOM_ROUNDS = 6
 
 /** 60 fps is one frame every 16.67 ms. A frame over that budget is janky. */
