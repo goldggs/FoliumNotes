@@ -1,8 +1,11 @@
 # Design
 
-Status: provisional. No reference screenshots are kept in the repository. The layout rules below come from the spec
-and the owner's written notes, so every screen is provisional until the owner reviews it on a device. Layout changes
-are recorded here with their reason.
+Status: provisional. The UI is built from the rules below and from the owner's written notes. No reference screenshots
+are kept in the repository. Every screen is provisional until the owner reviews it on a device. Layout changes are
+recorded here with their reason.
+
+The screenshots of each main screen are in CI artifacts (`screenshots/design/`) at phone and tablet sizes, in both
+themes. They are reviewed by eye and are not in the repository (D154).
 
 ## One sentence per screen
 
@@ -59,3 +62,22 @@ Short, literal, states what happens. Buttons name the action ("Export PDF", "Del
 
 Motion only in response to a user action, and only to show what changed. Reduce-motion is honored.
 No animation runs off-screen.
+
+## Part E review results
+
+Status: provisional. The owner has not yet reviewed the screenshots. Run 52676152043 (head `52e14e3`) is the evidence.
+
+- Screenshots: 44 PNGs (11 screens x phone and tablet x light and dark) and four `checks.txt` files. They are in the CI
+  artifact `instrumented-test-results` under `FoliumDesignReview/`, not in the repository and not in the app (D160).
+  The artifact is kept 14 days.
+- Screens: library (long titles, many notes), note (long title), PDF note (200 pages), page list (empty and with
+  pages), settings, report composer (empty, errors, long text), suggestion composer (empty, long text). Empty states are
+  covered for note, page list, report, and suggestion.
+- Touch targets and labels: every clickable element on every screen is 48 dp or larger in both directions and has a
+  label. The 28 design-review cases passed, with 0 failures in each `checks.txt` (D155, D157).
+- Forbidden defaults: `ForbiddenDefaultsTest` passed (D153). Visual review by the agent covered four screenshots
+  (phone library, phone note, tablet report errors, phone settings). No forbidden default was seen in them. The
+  owner should review the other 40.
+- Known layout issues, not yet fixed: on the phone library the three bottom buttons wrap their labels onto two lines;
+  on the phone note the colour row is partly below the fold.
+- Copy and typography changes from the check are recorded as D156.

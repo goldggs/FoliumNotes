@@ -35,13 +35,13 @@ import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -79,6 +79,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.ianthella.foliumnotes.core.designsystem.FoliumIconButton
+import io.github.ianthella.foliumnotes.core.designsystem.FoliumSpacing
 import io.github.ianthella.foliumnotes.core.ink.InkColors
 import io.github.ianthella.foliumnotes.core.ink.InkPage
 import io.github.ianthella.foliumnotes.core.ink.PageGeometry
@@ -193,16 +195,16 @@ private fun EditorTopBar(
     TopAppBar(
         title = { Text(text = title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         navigationIcon = {
-            IconButton(onClick = onBack, modifier = TouchTargetModifier) {
+            FoliumIconButton(onClick = onBack, modifier = TouchTargetModifier) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back))
             }
         },
         actions = {
             if (ready != null) {
-                IconButton(onClick = viewModel::undo, enabled = ready.canUndo, modifier = TouchTargetModifier) {
+                FoliumIconButton(onClick = viewModel::undo, enabled = ready.canUndo, modifier = TouchTargetModifier) {
                     Icon(Icons.AutoMirrored.Filled.Undo, stringResource(R.string.action_undo))
                 }
-                IconButton(onClick = viewModel::redo, enabled = ready.canRedo, modifier = TouchTargetModifier) {
+                FoliumIconButton(onClick = viewModel::redo, enabled = ready.canRedo, modifier = TouchTargetModifier) {
                     Icon(Icons.AutoMirrored.Filled.Redo, stringResource(R.string.action_redo))
                 }
                 EditorMenu(ready, viewModel, onZoom, onDelete)
@@ -220,7 +222,7 @@ private fun EditorMenu(
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { open = true }, modifier = TouchTargetModifier) {
+        FoliumIconButton(onClick = { open = true }, modifier = TouchTargetModifier) {
             Icon(Icons.Filled.MoreVert, stringResource(R.string.action_more))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -412,9 +414,15 @@ private fun SelectionRow(
             text = pluralStringResource(R.plurals.selection_count, ready.selection.size, ready.selection.size),
             modifier = Modifier.padding(end = 8.dp),
         )
-        TextButton(onClick = viewModel::duplicateSelection) { Text(stringResource(R.string.action_duplicate)) }
-        TextButton(onClick = viewModel::deleteSelection) { Text(stringResource(R.string.action_delete)) }
-        TextButton(onClick = viewModel::clearSelection) { Text(stringResource(R.string.action_clear_selection)) }
+        TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = viewModel::duplicateSelection) {
+            Text(stringResource(R.string.action_duplicate))
+        }
+        TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = viewModel::deleteSelection) {
+            Text(stringResource(R.string.action_delete))
+        }
+        TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = viewModel::clearSelection) {
+            Text(stringResource(R.string.action_clear_selection))
+        }
     }
 }
 
@@ -541,6 +549,7 @@ private fun CustomColorDialog(
         },
         confirmButton = {
             TextButton(
+                modifier = Modifier.heightIn(min = 48.dp),
                 enabled = parsed != null,
                 onClick = { parsed?.let(onPick) },
             ) {
@@ -548,7 +557,7 @@ private fun CustomColorDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = onDismiss) {
                 Text(text = stringResource(R.string.action_cancel))
             }
         },
@@ -597,11 +606,15 @@ private fun PageBar(
             )
         }
         Row(verticalAlignment = CenterVertically) {
-            IconButton(onClick = viewModel::previousPage, enabled = ready.page > 1, modifier = TouchTargetModifier) {
+            FoliumIconButton(
+                onClick = viewModel::previousPage,
+                enabled = ready.page > 1,
+                modifier = TouchTargetModifier,
+            ) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, stringResource(R.string.action_previous_page))
             }
             Text(text = stringResource(R.string.page_label, ready.page, ready.pageCount))
-            IconButton(
+            FoliumIconButton(
                 onClick = viewModel::nextPage,
                 enabled = ready.page < ready.pageCount,
                 modifier = TouchTargetModifier,
@@ -621,7 +634,7 @@ private fun PageBar(
 private fun AddPageButton(onPick: (PageTemplate) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { open = true }, modifier = TouchTargetModifier) {
+        FoliumIconButton(onClick = { open = true }, modifier = TouchTargetModifier) {
             Icon(Icons.Filled.Add, stringResource(R.string.action_add_page))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -654,7 +667,11 @@ private fun PageSheet(
     viewModel: EditorViewModel,
     onDelete: (Int) -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = viewModel::closePageList) {
+    // The drag handle is 48 dp wide, so its touch area meets the 48 dp rule (D157).
+    ModalBottomSheet(
+        onDismissRequest = viewModel::closePageList,
+        dragHandle = { BottomSheetDefaults.DragHandle(width = FoliumSpacing.touchTarget) },
+    ) {
         Text(
             text = stringResource(R.string.pages_title),
             style = MaterialTheme.typography.titleMedium,
@@ -757,16 +774,34 @@ private fun PageRow(
             )
             if (pageCount != null) {
                 Row(modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                    TextButton(onClick = { viewModel.movePage(number, number - 1) }, enabled = number > 1) {
+                    TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = {
+                        viewModel.movePage(
+                            number,
+                            number - 1,
+                        )
+                    }, enabled = number > 1) {
                         Text(stringResource(R.string.action_move_earlier))
                     }
-                    TextButton(onClick = { viewModel.movePage(number, number + 1) }, enabled = number < pageCount) {
+                    TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = {
+                        viewModel.movePage(
+                            number,
+                            number + 1,
+                        )
+                    }, enabled = number < pageCount) {
                         Text(stringResource(R.string.action_move_later))
                     }
-                    TextButton(onClick = { viewModel.duplicatePage(number) }) {
+                    TextButton(
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        onClick = { viewModel.duplicatePage(number) },
+                    ) {
                         Text(stringResource(R.string.action_copy))
                     }
-                    TextButton(onClick = { onDelete(number) }, enabled = pageCount > 1) {
+                    TextButton(
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        onClick = { onDelete(number) },
+                        enabled =
+                            pageCount > 1,
+                    ) {
                         Text(stringResource(R.string.action_delete_page))
                     }
                 }
@@ -785,10 +820,14 @@ private fun DeletePageDialog(
         title = { Text(text = stringResource(R.string.page_delete_title)) },
         text = { Text(text = stringResource(R.string.page_delete_message)) },
         confirmButton = {
-            TextButton(onClick = onConfirm) { Text(text = stringResource(R.string.action_confirm_delete)) }
+            TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = onConfirm) {
+                Text(text = stringResource(R.string.action_confirm_delete))
+            }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(text = stringResource(R.string.action_cancel)) }
+            TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = onDismiss) {
+                Text(text = stringResource(R.string.action_cancel))
+            }
         },
     )
 }

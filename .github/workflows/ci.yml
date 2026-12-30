@@ -89,16 +89,24 @@ jobs:
           script: |
             # D148: the emulator runner stops at the first failing line, so Gradle's exit code goes to a file and every
             # line returns 0. The dump below then always runs; the last line fails the job with Gradle's code.
-            ./gradlew connectedDebugAndroidTest -x :benchmark:connectedDebugAndroidTest --stacktrace ; echo $? > gradle-exit.txt
+            # --continue (D158) runs every module's tests even when one module fails, so one failure does not hide the rest.
+            adb logcat -G 16M || true
+            ./gradlew connectedDebugAndroidTest -x :benchmark:connectedDebugAndroidTest --continue --stacktrace ; echo $? > gradle-exit.txt
             # Review screenshots the editor tests save to the app's external files folder.
             mkdir -p screenshots
             # PDF render timing, written by PdfFixtureTest to logcat (tag PDF_TIMING).
             adb logcat -d -s PDF_TIMING > screenshots/pdf-timing.log || true
             # Every measured value (frame timing, stroke latency, PDF render) is printed into this job log (D145).
             adb logcat -d -s PERF_FRAMES:I STROKE_LATENCY:I PDF_TIMING:I > screenshots/perf-measurements.log || true
+            # Touch-target and label results of the design review, per element and per screen (D155).
+            adb logcat -d -s DESIGN_CHECK:I > screenshots/design-checks.log || true
+            cat screenshots/design-checks.log | head -c 60000 || true
             echo "===== Performance measurements (emulator, debug build) ====="
             cat screenshots/perf-measurements.log || true
-            adb pull /sdcard/Android/data/io.github.ianthella.foliumnotes/files/screenshots screenshots/ || true
+            # The design review writes PNGs and checks.txt to shared Downloads (MediaStore), because the connected-test
+            # task uninstalls the app, and its Android/data folder with it (D160). Pull them while the emulator is up.
+            adb pull /sdcard/Download/FoliumDesignReview screenshots/ || echo "design review pull failed"
+            echo "Design review PNG files: $(find screenshots/FoliumDesignReview -name '*.png' 2>/dev/null | wc -l)"
             exit $(cat gradle-exit.txt)
       - name: Upload instrumented test results (XML and HTML) when a test fails
         if: always()

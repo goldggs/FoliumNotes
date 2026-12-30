@@ -12,7 +12,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -20,9 +19,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import io.github.ianthella.foliumnotes.core.designsystem.FoliumIconButton
 
 internal const val OCTET_STREAM: String = "application/octet-stream"
 
@@ -39,7 +38,7 @@ internal fun LicensesContent(
             TopAppBar(
                 title = { Text(stringResource(R.string.licenses_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    FoliumIconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back))
                     }
                 },
@@ -54,9 +53,9 @@ internal fun LicensesContent(
                 .verticalScroll(rememberScrollState()),
         ) {
             Text(stringResource(R.string.licenses_apache), modifier = Modifier.padding(vertical = 8.dp))
-            Text(text = apache, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium)
+            Text(text = apache, style = MaterialTheme.typography.bodyMedium)
             Text(stringResource(R.string.licenses_ofl), modifier = Modifier.padding(vertical = 8.dp))
-            Text(text = ofl, fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium)
+            Text(text = ofl, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
@@ -77,7 +76,10 @@ internal fun readRaw(
     resource: Int,
 ): String =
     runCatching {
-        context.resources.openRawResource(resource).bufferedReader().use { it.readText() }
+        context.resources
+            .openRawResource(resource)
+            .bufferedReader()
+            .use { it.readText() }
     }.getOrDefault("")
 
 internal fun openUrl(

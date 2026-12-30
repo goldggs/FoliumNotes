@@ -44,7 +44,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -77,6 +76,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.ianthella.foliumnotes.core.backup.BackupProblem
 import io.github.ianthella.foliumnotes.core.common.FailureReason
 import io.github.ianthella.foliumnotes.core.designsystem.EmptyState
+import io.github.ianthella.foliumnotes.core.designsystem.FoliumIconButton
 import io.github.ianthella.foliumnotes.core.model.DeleteSummary
 import io.github.ianthella.foliumnotes.core.model.Folder
 import io.github.ianthella.foliumnotes.core.model.FolderTree
@@ -180,17 +180,17 @@ private fun LibraryTopBar(
         title = { Text(text = title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         navigationIcon = {
             if (state.path.isNotEmpty()) {
-                IconButton(onClick = viewModel::goUp) {
+                FoliumIconButton(onClick = viewModel::goUp) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_go_up))
                 }
             }
         },
         actions = {
-            IconButton(onClick = { viewModel.setSearchOpen(!state.searchOpen) }) {
+            FoliumIconButton(onClick = { viewModel.setSearchOpen(!state.searchOpen) }) {
                 Icon(Icons.Filled.Search, stringResource(R.string.action_search))
             }
             SortMenu(current = state.sort, onSelect = viewModel::setSort)
-            IconButton(
+            FoliumIconButton(
                 onClick = {
                     val next = if (state.viewMode == ViewMode.LIST) ViewMode.GRID else ViewMode.LIST
                     viewModel.setViewMode(next)
@@ -216,7 +216,7 @@ private fun OverflowMenu(
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { open = true }) {
+        FoliumIconButton(onClick = { open = true }) {
             Icon(Icons.Filled.MoreVert, stringResource(R.string.action_more_options))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -245,7 +245,7 @@ private fun SortMenu(
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { open = true }) {
+        FoliumIconButton(onClick = { open = true }) {
             Icon(Icons.AutoMirrored.Filled.Sort, stringResource(R.string.action_sort))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -279,7 +279,7 @@ private fun SearchBar(
             label = { Text(stringResource(R.string.search_label)) },
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
             trailingIcon = {
-                IconButton(onClick = { viewModel.setSearchOpen(false) }) {
+                FoliumIconButton(onClick = { viewModel.setSearchOpen(false) }) {
                     Icon(Icons.Filled.Close, stringResource(R.string.action_close_search))
                 }
             },
@@ -518,7 +518,7 @@ private fun EntryMenuButton(
 ) {
     var open by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { open = true }) {
+        FoliumIconButton(onClick = { open = true }) {
             Icon(Icons.Filled.MoreVert, stringResource(R.string.entry_more_actions, name))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {

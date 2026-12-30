@@ -1,6 +1,7 @@
 package io.github.ianthella.foliumnotes.feature.update
 
 import android.widget.Toast
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
@@ -11,8 +12,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -91,8 +94,16 @@ private fun AvailableDialog(
         onDismissRequest = onNotNow,
         title = { Text(stringResource(R.string.update_available_title, manifest.versionName)) },
         text = { Text(stringResource(R.string.update_available_body)) },
-        confirmButton = { TextButton(onClick = onInstall) { Text(stringResource(R.string.update_install)) } },
-        dismissButton = { TextButton(onClick = onNotNow) { Text(stringResource(R.string.update_not_now)) } },
+        confirmButton = {
+            TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = onInstall) {
+                Text(stringResource(R.string.update_install))
+            }
+        },
+        dismissButton = {
+            TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = onNotNow) {
+                Text(stringResource(R.string.update_not_now))
+            }
+        },
     )
 }
 
@@ -115,7 +126,12 @@ private fun RefusedDialog(
         onDismissRequest = onOk,
         title = { Text(stringResource(R.string.update_refused_title)) },
         text = { Text(stringResource(refusalText(reason))) },
-        confirmButton = { TextButton(onClick = onOk) { Text(stringResource(R.string.update_ok)) } },
+        confirmButton = {
+            TextButton(
+                modifier = Modifier.heightIn(min = 48.dp),
+                onClick = onOk,
+            ) { Text(stringResource(R.string.update_ok)) }
+        },
     )
 }
 
@@ -129,9 +145,15 @@ private fun PermissionDialog(
         title = { Text(stringResource(R.string.update_permission_title)) },
         text = { Text(stringResource(R.string.update_permission_body)) },
         confirmButton = {
-            TextButton(onClick = onOpenSettings) { Text(stringResource(R.string.update_permission_open)) }
+            TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = onOpenSettings) {
+                Text(stringResource(R.string.update_permission_open))
+            }
         },
-        dismissButton = { TextButton(onClick = onNotNow) { Text(stringResource(R.string.update_not_now)) } },
+        dismissButton = {
+            TextButton(modifier = Modifier.heightIn(min = 48.dp), onClick = onNotNow) {
+                Text(stringResource(R.string.update_not_now))
+            }
+        },
     )
 }
 
