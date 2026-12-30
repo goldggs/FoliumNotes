@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "io.github.goldggs.foliumnotes.core.storage"
+    namespace = "io.github.ianthella.foliumnotes.core.storage"
 }
 
 dependencies {

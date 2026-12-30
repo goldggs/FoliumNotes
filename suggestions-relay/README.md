@@ -80,5 +80,5 @@ Each step below is an owner action. None of them blocks the app build or tests.
 
    Copy the `id` of the node named "Ideas" into `IDEAS_CATEGORY_ID` in `wrangler.toml`.
 7. **Deploy:** `npx wrangler deploy`. Then set `SUGGESTIONS_ENDPOINT` in
-   `core/common/src/main/kotlin/io/github/goldggs/foliumnotes/core/common/Endpoints.kt` to the deployed
+   `core/common/src/main/kotlin/io/github/ianthella/foliumnotes/core/common/Endpoints.kt` to the deployed
    URL in a release build. While it is empty, the app shows "Suggestions are not available in this build."

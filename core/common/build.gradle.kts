@@ -5,5 +5,5 @@ plugins {
 }
 
 android {
-    namespace = "io.github.goldggs.foliumnotes.core.common"
+    namespace = "io.github.ianthella.foliumnotes.core.common"
 }

@@ -10,5 +10,5 @@ android {
     buildFeatures {
         compose = true
     }
-    namespace = "io.github.goldggs.foliumnotes.feature.pdf"
+    namespace = "io.github.ianthella.foliumnotes.feature.pdf"
 }

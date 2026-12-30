@@ -93,7 +93,7 @@ jobs:
             mkdir -p screenshots
             # PDF render timing, written by PdfFixtureTest to logcat (tag PDF_TIMING).
             adb logcat -d -s PDF_TIMING > screenshots/pdf-timing.log || true
-            adb pull /sdcard/Android/data/io.github.goldggs.foliumnotes/files/screenshots screenshots/ || true
+            adb pull /sdcard/Android/data/io.github.ianthella.foliumnotes/files/screenshots screenshots/ || true
             exit $status
       - name: Upload instrumented test results (XML and HTML) when a test fails
         if: always()

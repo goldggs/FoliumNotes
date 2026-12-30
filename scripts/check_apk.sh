@@ -17,7 +17,7 @@ MAX_BYTES=26214400   # 25 MiB
 ALLOWED_PERMISSIONS=(
   "android.permission.INTERNET"
   "android.permission.REQUEST_INSTALL_PACKAGES"
-  "io.github.goldggs.foliumnotes.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+  "io.github.ianthella.foliumnotes.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
 )
 
 BUILD_TOOLS="${ANDROID_HOME:?ANDROID_HOME must be set}/build-tools/37.0.0"
@@ -109,7 +109,7 @@ print("allowBackup " + ("false" if backup is False else ("missing" if backup is 
 echo "Exported components:"; echo "$EXPORTED" | sed 's/^/  /'
 while IFS= read -r line; do
   case "$line" in
-    "exported activity .MainActivity"|"exported activity io.github.goldggs.foliumnotes.MainActivity") ;;
+    "exported activity .MainActivity"|"exported activity io.github.ianthella.foliumnotes.MainActivity") ;;
     "allowBackup false") ;;
     "") ;;
     *) fail "Unexpected exported component or backup setting: $line (spec 11)." ;;

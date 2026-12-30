@@ -41,7 +41,7 @@ jobs:
           target: google_apis
           script: |
             ./gradlew connectedDebugAndroidTest \
-              -Pandroid.testInstrumentationRunnerArguments.class=io.github.goldggs.foliumnotes.MemorySoakTest \
+              -Pandroid.testInstrumentationRunnerArguments.class=io.github.ianthella.foliumnotes.MemorySoakTest \
               -Pandroid.testInstrumentationRunnerArguments.soakMinutes=30 \
               --stacktrace
             status=$?

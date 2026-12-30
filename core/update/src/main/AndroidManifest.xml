@@ -5,7 +5,7 @@
         <!-- Shares only the cache folder "updates", where a verified update APK waits for the system installer. -->
         <provider
             android:name="androidx.core.content.FileProvider"
-            android:authorities="io.github.goldggs.foliumnotes.updates"
+            android:authorities="io.github.ianthella.foliumnotes.updates"
             android:exported="false"
             android:grantUriPermissions="true">
             <meta-data

@@ -7,7 +7,7 @@ plugins {
 }
 
 android {
-    namespace = "io.github.goldggs.foliumnotes.core.update"
+    namespace = "io.github.ianthella.foliumnotes.core.update"
 }
 
 dependencies {
